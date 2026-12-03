@@ -68,7 +68,7 @@ The agent starts with one question:
 - **Out of the box**: no further questions. The agent maps the five areas, states the scope and the access it found, and carries on through the work list with the defaults: everything it can reach, the `accelerated` threat profile, live observation on.
 - **Interview**: a few short questions about scope, long-lived confidential data, compliance drivers, access, the vendors that matter, how remediation should be delivered, your risk tolerance and how deep to go. The answers go into `strategy.md`, and the run follows it.
 
-**Thorough mode is opt-in.** Say "thorough", "deep" or "exhaustive" and the agent runs the phased audit instead: a unit for each repository, system area and vendor group, a coverage critic, and independent verifiers. It reads more and costs several times as much, and it can also record symmetric and hash uses that need review.
+**Thorough mode is opt-in.** Say "thorough", "deep" or "exhaustive" and the agent runs the phased audit instead: a unit for each repository, system area and vendor group, a coverage critic, and independent verifiers. It reads more and costs more, and it can also record symmetric and hash uses that need review.
 
 **Live observation is on by default.** Where the agent already has read-only access, or the information is public, it looks at what is actually running: read-only cloud, identity and SaaS queries, DNS, certificate transparency, and one TLS or SSH handshake per endpoint your organization owns or uses, including your vendors' public endpoints. It never scans address ranges, creates load, attempts to sign in, or reads secrets or private keys. Say "no live observation" to turn it off. The run records what was observed and with which access.
 
@@ -139,7 +139,7 @@ The work list was developed by running agents against reference lists of known p
 
 On a codebase held back until the wording was fixed, seven agents with the work list found 90.0% of the reference items against 74.6% for a plain agent, and 80.5% against 50.9% of the items marked hard to find.
 
-An earlier, larger version of this skill, which is the basis of today's thorough mode, was run once on one codebase. It found 87.7% of the items but took 59 minutes and wrote 577 records, many of them duplicates and 31 off the topic, and its ranking agreed with the reference least of all (0.26, against about 0.5 for the others). The merge rules, the smaller `high` band, the report limits and the "stay on the topic" rule exist because of that run. Thorough mode has not been measured again since they were added.
+Thorough mode is an opt-in alternative to the work list. It has not been measured in its current form, so nothing here says how it compares.
 
 What the numbers do not show:
 

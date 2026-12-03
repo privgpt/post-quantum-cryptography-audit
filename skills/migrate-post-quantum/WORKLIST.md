@@ -1,4 +1,4 @@
-# Work list (version 3)
+# Work list
 
 This is the default way to audit a codebase with this skill: one lead, six helpers, about 35 minutes. It fixes the areas to assign and how findings are merged, rated and ranked.
 

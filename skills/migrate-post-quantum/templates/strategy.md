@@ -46,5 +46,5 @@ Written from the interview on `<date>` with `<who answered>`. The run follows th
 - Threat profile: `<accelerated | harvest-first>` [Default: accelerated.]
 - Hybrid or pure post-quantum where both are possible: `<hybrid first | pure where supported>` [Default: hybrid first.]
 - Dependency and runtime upgrades needed to reach a target: `<fine | ask first for major versions>` [Default: fine, one upgrade per pull request.]
-- Audit path: `<work list | thorough: quick, standard or deep>` [Default: work list, about 35 minutes per codebase. Thorough reads more and costs several times as much.]
+- Audit path: `<work list | thorough: quick, standard or deep>` [Default: work list, about 35 minutes per codebase. Thorough reads more and costs more.]
 - Ranking: `<default | smaller_keys_first>` [Default: default. "Smaller keys first" only breaks ties inside a severity band.]
