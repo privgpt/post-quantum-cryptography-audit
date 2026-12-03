@@ -26,5 +26,6 @@ test('SKILL.md frontmatter is plain YAML that skill installers accept', () => {
     // An unquoted YAML value may not contain ": " or " #"; strict parsers reject the first and truncate at the second.
     assert.ok(!/: | #/.test(value), `${key} contains ": " or " #", which breaks an unquoted YAML value`);
     assert.ok(!/^["'>|[{&*!%@`?:-]/.test(value), `${key} starts with a character that has a YAML meaning`);
+    assert.ok(!/^(true|false|yes|no|on|off|null|~|[-+]?(\d[\d_]*\.?\d*|\.\d+)(e[-+]?\d+)?|0x[\da-f]+|0o[0-7]+|[-+]?\.(inf|nan))$/i.test(value), `${key} would be read as a boolean, null or number, not text`);
   }
 });
