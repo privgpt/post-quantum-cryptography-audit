@@ -324,4 +324,4 @@ Validator success proves format and consistency only. It does not prove a classi
 25. A change that breaks a reader who has not been updated: a partner, an older client, stored data.
 26. Presenting RSA-4096 or a bigger curve as the fix. It is a stopgap, and must be labelled as one.
 27. Changing something when the requirement was already met, or adding an option nobody asked for.
-28. Running the thorough path when nobody asked for it. It costs several times as much.
+28. Running the thorough path when nobody asked for it. It costs more.
