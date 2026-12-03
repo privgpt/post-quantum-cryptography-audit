@@ -1,0 +1,511 @@
+[
+  {
+    "fingerprint": "deps:npm:jsonwebtoken:ml-dsa-support",
+    "verdict": "needs_validation",
+    "title": "Whether jsonwebtoken can sign with ML-DSA is not established",
+    "scope": {
+      "kind": "dependency",
+      "name": "jsonwebtoken",
+      "unit": "deps/npm"
+    },
+    "asset": {
+      "family": "RSA",
+      "algorithm": "RS256 as used by parcel-api",
+      "function": "signature",
+      "protocol": "JWT",
+      "quantum_status": "vulnerable"
+    },
+    "evidence": [
+      {
+        "kind": "source",
+        "ref": "package.json",
+        "repository": "parcel-api",
+        "line": 8,
+        "description": "jsonwebtoken ^9.0.0, with no lock file"
+      }
+    ],
+    "blockers": [
+      "The resolved version is unknown and the library documentation was not checked for the ML-DSA algorithm names of RFC 9964"
+    ],
+    "validation_plan": [
+      "Run npm ls jsonwebtoken in the deployed build to get the resolved version",
+      "Read that version's documentation and changelog for ML-DSA-44, ML-DSA-65 or ML-DSA-87; if absent, name a maintained alternative that has them"
+    ],
+    "provisional_band": "low",
+    "found_by": "agent-deps",
+    "verified_by": "verifier-1",
+    "related": [
+      "repo:parcel-api:signature:RS256:src/auth/tokens.js"
+    ]
+  },
+  {
+    "fingerprint": "repo:parcel-api:public-key-encryption:ECDH-P256:src/exports/envelope.js",
+    "verdict": "confirmed",
+    "title": "Partner shipment export is encrypted with ECDH on P-256",
+    "scope": {
+      "kind": "repository",
+      "name": "parcel-api",
+      "unit": "repo/parcel-api"
+    },
+    "description": "sealExport derives the AES-256-GCM key for the nightly export from an ECDH agreement between a fresh sender key and the partner's static P-256 public key. Anyone who holds the stored file and can break P-256 recovers the key.",
+    "asset": {
+      "family": "ECDH",
+      "algorithm": "ECDH P-256 (ephemeral sender, static recipient) with HKDF-SHA-256 and AES-256-GCM",
+      "parameters": "P-256",
+      "key_bits": 256,
+      "function": "public_key_encryption",
+      "quantum_status": "vulnerable"
+    },
+    "evidence": [
+      {
+        "kind": "source",
+        "ref": "src/exports/envelope.js",
+        "line": 8,
+        "description": "crypto.createECDH('prime256v1') for the sender key"
+      },
+      {
+        "kind": "source",
+        "ref": "src/exports/envelope.js",
+        "line": 10,
+        "description": "computeSecret against the partner public key; the result keys AES-256-GCM"
+      }
+    ],
+    "evidence_level": "code",
+    "on_by_default": true,
+    "blast_radius": {
+      "reach": "single_system",
+      "what_falls_next": [],
+      "stays_isolated": [
+        "API traffic and session tokens, which use other keys"
+      ],
+      "rationale": "The partner public key is used only by sealExport. Breaking it exposes the stored exports and nothing else in this repository."
+    },
+    "exposure": {
+      "harvest_now_decrypt_later": "yes",
+      "data_lifetime": "medium",
+      "key_lifetime": "unknown",
+      "reachability": "partner",
+      "rationale": "docs/data-handling.md: the export holds shipment records (names, addresses, phone numbers) kept for 7 years, and the file is uploaded to object storage the partner controls."
+    },
+    "control": "first_party",
+    "severity": {
+      "level": "high",
+      "rationale": "Classical-only public-key encryption protecting stored customer data, on the default path: every nightly export uses it."
+    },
+    "migration": {
+      "target": [
+        "ML-KEM-768 (FIPS 203), through a standard encryption format that the partner also supports, to be agreed with the partner"
+      ],
+      "approach": "add_pq_alongside_classical",
+      "steps": [
+        "Leave the bytes the partner reads today unchanged until the partner can read a new form",
+        "Make the key agreement in sealExport selectable by configuration, with the current ECDH P-256 as the default and the output identical to today, proven by a test against a stored export",
+        "With the partner, choose a standard format that both sides' libraries support with ML-KEM or a standard hybrid; do not combine an ECDH secret and an ML-KEM secret with a derivation of our own",
+        "Reader first: the partner deploys reading of the new form and confirms it with a test file; only then does the nightly job switch",
+        "Keep producing the current form on request until the partner has retired its old reader"
+      ],
+      "blockers": [
+        "The partner must agree the format and publish a post-quantum public key",
+        "No standard post-quantum format has been chosen: this audit did not verify one for this use, so the choice needs a cited standard and library support on both sides"
+      ],
+      "effort": "large",
+      "references": [
+        "FIPS 203"
+      ]
+    },
+    "remediation_status": "open",
+    "confidence": "high",
+    "found_by": "agent-repo-parcel-api",
+    "verified_by": "verifier-1"
+  },
+  {
+    "fingerprint": "repo:parcel-api:signature:RS256:src/auth/tokens.js",
+    "verdict": "confirmed",
+    "title": "Session tokens are signed with RSA (RS256)",
+    "scope": {
+      "kind": "repository",
+      "name": "parcel-api",
+      "unit": "repo/parcel-api"
+    },
+    "description": "issueSessionToken signs one-hour session tokens with RS256 and verifySessionToken accepts only RS256. The key size is not visible in the repository.",
+    "asset": {
+      "family": "RSA",
+      "algorithm": "RSASSA-PKCS1-v1_5 with SHA-256 (JWS RS256)",
+      "parameters": "key size not in source",
+      "key_bits": null,
+      "function": "signature",
+      "protocol": "JWT",
+      "quantum_status": "vulnerable"
+    },
+    "evidence": [
+      {
+        "kind": "source",
+        "ref": "src/auth/tokens.js",
+        "line": 11,
+        "description": "jwt.sign with algorithm 'RS256'"
+      },
+      {
+        "kind": "source",
+        "ref": "src/auth/tokens.js",
+        "line": 15,
+        "description": "jwt.verify restricted to algorithms ['RS256']"
+      }
+    ],
+    "evidence_level": "code",
+    "on_by_default": true,
+    "blast_radius": {
+      "reach": "single_system",
+      "what_falls_next": [],
+      "stays_isolated": [
+        "The partner export, which uses the partner's key",
+        "Operator access, which goes through the bastion"
+      ],
+      "rationale": "verifySessionToken in the same file is the only verifier in the repository. Whether another service outside the repository accepts these tokens was not seen."
+    },
+    "exposure": {
+      "harvest_now_decrypt_later": "not_applicable",
+      "data_lifetime": "short",
+      "key_lifetime": "long",
+      "reachability": "public",
+      "rationale": "Tokens last one hour (docs/data-handling.md). The comment at src/auth/tokens.js:6 says the key pair is created once at provisioning, and nothing in the repository rotates it."
+    },
+    "control": "first_party",
+    "severity": {
+      "level": "low",
+      "rationale": "Short-lived authentication: session tokens that last one hour, verified only by this service, which can rotate the key in place."
+    },
+    "migration": {
+      "target": [
+        "ML-DSA-65"
+      ],
+      "approach": "add_pq_alongside_classical",
+      "steps": [
+        "Read the signing algorithm and a key identifier from configuration instead of the literal at src/auth/tokens.js:11, with RS256 as the default so existing tokens and verifiers are unaffected",
+        "Make verifySessionToken accept the current and the next algorithm, selected by the token header key identifier",
+        "Deploy verification of both everywhere tokens are verified, then switch the signer, then drop RS256 after the longest token lifetime has passed",
+        "Check that a token with an ML-DSA-65 signature (3,309 bytes before encoding) fits the header and cookie size limits in use"
+      ],
+      "blockers": [
+        "Whether the installed jsonwebtoken version can sign with ML-DSA is not established: see deps:npm:jsonwebtoken:ml-dsa-support"
+      ],
+      "effort": "medium",
+      "references": [
+        "FIPS 204",
+        "RFC 9964"
+      ]
+    },
+    "remediation_status": "open",
+    "confidence": "high",
+    "found_by": "agent-repo-parcel-api",
+    "verified_by": "verifier-1",
+    "related": [
+      "deps:npm:jsonwebtoken:ml-dsa-support"
+    ]
+  },
+  {
+    "fingerprint": "system:access:key-exchange:ssh:deploy/sshd_config",
+    "verdict": "confirmed",
+    "title": "Bastion SSH is limited to a classical key exchange",
+    "scope": {
+      "kind": "system",
+      "name": "edge-and-access",
+      "unit": "system/edge-and-access"
+    },
+    "description": "KexAlgorithms lists only curve25519-sha256 and its alias, which removes any hybrid method the installed OpenSSH would otherwise offer.",
+    "asset": {
+      "family": "X25519",
+      "algorithm": "curve25519-sha256",
+      "key_bits": 256,
+      "function": "key_exchange",
+      "protocol": "SSH",
+      "quantum_status": "vulnerable"
+    },
+    "evidence": [
+      {
+        "kind": "config",
+        "ref": "deploy/sshd_config",
+        "repository": "parcel-api",
+        "line": 4,
+        "description": "KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org"
+      }
+    ],
+    "evidence_level": "code",
+    "on_by_default": true,
+    "blast_radius": {
+      "reach": "single_system",
+      "what_falls_next": [],
+      "stays_isolated": [
+        "The public API, which does not pass through the bastion"
+      ],
+      "rationale": "The exposure is per recorded operator session. No long-lived key is involved."
+    },
+    "exposure": {
+      "harvest_now_decrypt_later": "yes",
+      "data_lifetime": "unknown",
+      "reachability": "public",
+      "rationale": "Operator sessions cross the public internet. What passes through them, and for how long it stays sensitive, is not documented."
+    },
+    "control": "configuration",
+    "severity": {
+      "level": "medium",
+      "rationale": "Classical-only key exchange on a secondary link: operator access, not the product's main traffic."
+    },
+    "migration": {
+      "target": [
+        "mlkem768x25519-sha256",
+        "sntrup761x25519-sha512"
+      ],
+      "approach": "change_configuration",
+      "steps": [
+        "Find the OpenSSH version on the bastion",
+        "Put the hybrid methods that version supports first in KexAlgorithms at deploy/sshd_config:4, keeping curve25519-sha256 last for older clients",
+        "Connect once with ssh -v and confirm the negotiated method"
+      ],
+      "blockers": [
+        "The OpenSSH version on the bastion is not recorded: sntrup761x25519-sha512 needs 9.0 or later and mlkem768x25519-sha256 needs 9.9 or later"
+      ],
+      "effort": "small",
+      "references": [
+        "RFC 10042",
+        "https://www.openssh.com/pq.html"
+      ]
+    },
+    "remediation_status": "open",
+    "confidence": "high",
+    "found_by": "agent-systems",
+    "verified_by": "verifier-1"
+  },
+  {
+    "fingerprint": "system:access:signature:ssh-host-key:deploy/sshd_config",
+    "verdict": "confirmed",
+    "title": "Bastion SSH host key is Ed25519",
+    "scope": {
+      "kind": "system",
+      "name": "edge-and-access",
+      "unit": "system/edge-and-access"
+    },
+    "asset": {
+      "family": "EdDSA",
+      "algorithm": "Ed25519",
+      "key_bits": 256,
+      "function": "signature",
+      "protocol": "SSH",
+      "quantum_status": "vulnerable"
+    },
+    "evidence": [
+      {
+        "kind": "config",
+        "ref": "deploy/sshd_config",
+        "repository": "parcel-api",
+        "line": 3,
+        "description": "HostKey /etc/ssh/ssh_host_ed25519_key (path only; the key was not read)"
+      }
+    ],
+    "evidence_level": "code",
+    "on_by_default": true,
+    "blast_radius": {
+      "reach": "multiple_systems",
+      "what_falls_next": [
+        "Operator sessions to every host behind the bastion: someone who can pose as the bastion sits in the path to all of them"
+      ],
+      "stays_isolated": [
+        "The public API endpoint, which clients reach through nginx and not through the bastion"
+      ],
+      "rationale": "The scope map says operators reach the hosts through this one bastion. The hosts behind it are not listed in the repository, so they are not named here."
+    },
+    "exposure": {
+      "harvest_now_decrypt_later": "not_applicable",
+      "data_lifetime": "unknown",
+      "key_lifetime": "long",
+      "reachability": "public",
+      "rationale": "A host key normally lives as long as the host. A forged host key lets an attacker impersonate the bastion to operators."
+    },
+    "control": "dependency",
+    "severity": {
+      "level": "medium",
+      "rationale": "A signing key that must stay trusted for years and that operators cache, but that can be rotated in place. Several systems sit behind it; the reach is not organization-wide, so it is not raised."
+    },
+    "migration": {
+      "target": [
+        "A post-quantum SSH signature algorithm, when OpenSSH provides one"
+      ],
+      "approach": "wait_for_ecosystem",
+      "steps": [
+        "Watch https://www.openssh.com/pq.html and the OpenSSH release notes for a post-quantum signature algorithm",
+        "Until then, keep host keys in a certificate authority or inventory so they can be replaced in one pass"
+      ],
+      "blockers": [
+        "The OpenSSH post-quantum page states that OpenSSH has no post-quantum signature algorithm yet"
+      ],
+      "effort": "unknown",
+      "references": [
+        "https://www.openssh.com/pq.html"
+      ]
+    },
+    "remediation_status": "open",
+    "confidence": "high",
+    "found_by": "agent-systems",
+    "verified_by": "verifier-1"
+  },
+  {
+    "fingerprint": "system:edge:key-exchange:tls:deploy/nginx.conf",
+    "verdict": "confirmed",
+    "title": "Public API accepts only classical TLS key exchange groups",
+    "scope": {
+      "kind": "system",
+      "name": "edge-and-access",
+      "unit": "system/edge-and-access"
+    },
+    "description": "The public endpoint lists X25519 and P-256 as its key exchange groups. No hybrid group is configured. TLS 1.3 is enabled, which the hybrid groups require.",
+    "asset": {
+      "family": "ECDH",
+      "algorithm": "ECDHE with X25519 or P-256",
+      "parameters": "X25519, P-256",
+      "key_bits": 256,
+      "function": "key_exchange",
+      "protocol": "TLS 1.2, TLS 1.3",
+      "quantum_status": "vulnerable"
+    },
+    "evidence": [
+      {
+        "kind": "config",
+        "ref": "deploy/nginx.conf",
+        "repository": "parcel-api",
+        "line": 8,
+        "description": "ssl_ecdh_curve X25519:prime256v1"
+      },
+      {
+        "kind": "config",
+        "ref": "deploy/nginx.conf",
+        "repository": "parcel-api",
+        "line": 7,
+        "description": "ssl_protocols TLSv1.2 TLSv1.3"
+      }
+    ],
+    "evidence_level": "code",
+    "on_by_default": true,
+    "blast_radius": {
+      "reach": "single_system",
+      "what_falls_next": [],
+      "stays_isolated": [
+        "Other sessions: each session has its own key exchange",
+        "The partner export and the bastion"
+      ],
+      "rationale": "The exposure is per recorded session. No long-lived key is shared with another system."
+    },
+    "exposure": {
+      "harvest_now_decrypt_later": "yes",
+      "data_lifetime": "medium",
+      "reachability": "public",
+      "rationale": "The API carries shipment records, kept for 7 years (docs/data-handling.md), over the public internet, where the traffic can be recorded."
+    },
+    "control": "configuration",
+    "severity": {
+      "level": "high",
+      "rationale": "Classical-only key exchange protecting the product's main traffic, in the configuration the repository deploys."
+    },
+    "migration": {
+      "target": [
+        "X25519MLKEM768"
+      ],
+      "approach": "enable_hybrid",
+      "steps": [
+        "First test the endpoint as it is: one handshake that offers X25519MLKEM768. If it is already selected, change nothing and record the evidence",
+        "Find the nginx and OpenSSL versions on the hosts and confirm from their documentation that the group is available",
+        "Put X25519MLKEM768 first in ssl_ecdh_curve at deploy/nginx.conf:8 and keep X25519 and P-256 as the fallback",
+        "After deploying, confirm that a handshake offering the hybrid group selects it, that a classical-only client still connects, and that a TLS 1.2 client still connects"
+      ],
+      "blockers": [
+        "The nginx and OpenSSL versions on the hosts are not recorded in the repository"
+      ],
+      "effort": "small",
+      "references": [
+        "RFC 10024",
+        "RFC 9954"
+      ]
+    },
+    "remediation_status": "open",
+    "confidence": "medium",
+    "found_by": "agent-systems",
+    "verified_by": "verifier-1",
+    "related": [
+      "system:edge:signature:tls-certificate:deploy/nginx.conf"
+    ]
+  },
+  {
+    "fingerprint": "system:edge:signature:tls-certificate:deploy/nginx.conf",
+    "verdict": "needs_validation",
+    "title": "Algorithm of the public API certificate is not established",
+    "scope": {
+      "kind": "system",
+      "name": "edge-and-access",
+      "unit": "system/edge-and-access"
+    },
+    "asset": {
+      "family": "unknown",
+      "algorithm": "unknown certificate signature and key algorithm",
+      "function": "signature",
+      "protocol": "X.509",
+      "quantum_status": "unknown"
+    },
+    "evidence": [
+      {
+        "kind": "config",
+        "ref": "deploy/nginx.conf",
+        "repository": "parcel-api",
+        "line": 5,
+        "description": "ssl_certificate points at a file on the host; the certificate is not in the repository"
+      }
+    ],
+    "blockers": [
+      "The certificate is not in the repository, and api.parcel.example did not resolve from where the audit ran"
+    ],
+    "validation_plan": [
+      "From a network that can reach the endpoint, run: openssl s_client -connect api.parcel.example:443 -servername api.parcel.example </dev/null | openssl x509 -noout -text, and record the public key algorithm and size, the signature algorithm, the issuer and the expiry",
+      "Ask the platform owner which certificate authority issues it and how it is renewed"
+    ],
+    "provisional_band": "medium",
+    "found_by": "agent-systems",
+    "verified_by": "verifier-1",
+    "related": [
+      "system:edge:key-exchange:tls:deploy/nginx.conf"
+    ]
+  },
+  {
+    "fingerprint": "vendor:examplemail:key-exchange:tls:api-endpoint",
+    "verdict": "needs_validation",
+    "title": "ExampleMail API key exchange is not established",
+    "scope": {
+      "kind": "vendor",
+      "name": "ExampleMail",
+      "unit": "vendor/communications"
+    },
+    "description": "Tier 1 vendor: it receives recipient names and addresses in every notification.",
+    "asset": {
+      "family": "unknown",
+      "algorithm": "unknown TLS key exchange",
+      "function": "key_exchange",
+      "protocol": "TLS",
+      "quantum_status": "unknown"
+    },
+    "evidence": [
+      {
+        "kind": "source",
+        "ref": "src/mail/client.js",
+        "repository": "parcel-api",
+        "line": 5,
+        "description": "Notifications are posted to the vendor API over HTTPS"
+      }
+    ],
+    "blockers": [
+      "No vendor statement found, and api.examplemail.example did not resolve from where the audit ran"
+    ],
+    "validation_plan": [
+      "Send questionnaires/examplemail.md",
+      "From a network that can reach the endpoint, complete one TLS 1.3 handshake with api.examplemail.example that offers X25519MLKEM768 and record the selected group"
+    ],
+    "provisional_band": "medium",
+    "found_by": "agent-vendors",
+    "verified_by": "verifier-1"
+  }
+]

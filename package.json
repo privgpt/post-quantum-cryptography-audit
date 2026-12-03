@@ -1,0 +1,13 @@
+{
+  "name": "migrate-post-quantum",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agent skill to audit a system for quantum-vulnerable cryptography and migrate it to post-quantum standards",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

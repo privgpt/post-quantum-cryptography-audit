@@ -1,0 +1,62 @@
+{
+  "run_id": "run-1",
+  "started_at": "2026-12-03",
+  "skill_dir": "/path/to/skills/migrate-post-quantum",
+  "output_dir": "/path/to/migrate-post-quantum/parcel-api/run-1",
+  "start": "out_of_the_box",
+  "strategy": null,
+  "mode": "orchestrated",
+  "path": "thorough",
+  "profile": "standard",
+  "ranking": "default",
+  "threat_profile": "accelerated",
+  "verification": "independent",
+  "scope": {
+    "repositories": [
+      "parcel-api"
+    ],
+    "systems": [
+      "edge-and-access"
+    ],
+    "vendors": [
+      "communications"
+    ],
+    "ecosystems": [
+      "npm"
+    ],
+    "out_of_scope_areas": [
+      "build_and_release",
+      "corporate_systems"
+    ]
+  },
+  "access": {
+    "repositories": [
+      "parcel-api"
+    ],
+    "connectors": [],
+    "web_search": true
+  },
+  "live_observation": {
+    "enabled": true,
+    "access": [
+      "public DNS",
+      "public web search"
+    ],
+    "observed": [
+      "DNS lookup: api.parcel.example (no address returned)",
+      "DNS lookup: api.examplemail.example (no address returned)"
+    ]
+  },
+  "remediation": {
+    "decision": "ask_after_report",
+    "work_items": []
+  },
+  "assumptions": [
+    "Scope taken from the request: the repository, the systems its deploy/ directory describes, its vendors and its dependencies",
+    "Operator session lifetime recorded as unknown: docs/data-handling.md does not give one",
+    "Thorough path, because the request asked for independent verification of every record"
+  ],
+  "prior_runs": [],
+  "budget": null,
+  "run_status": "complete"
+}

@@ -1,0 +1,38 @@
+{
+  "verifier_id": "verifier-1",
+  "results": [
+    {
+      "fingerprint": "repo:parcel-api:signature:RS256:src/auth/tokens.js",
+      "decision": "verified"
+    },
+    {
+      "fingerprint": "repo:parcel-api:public-key-encryption:ECDH-P256:src/exports/envelope.js",
+      "decision": "verified"
+    },
+    {
+      "fingerprint": "system:edge:key-exchange:tls:deploy/nginx.conf",
+      "decision": "verified"
+    },
+    {
+      "fingerprint": "system:access:key-exchange:ssh:deploy/sshd_config",
+      "decision": "verified"
+    },
+    {
+      "fingerprint": "system:access:signature:ssh-host-key:deploy/sshd_config",
+      "decision": "verified"
+    },
+    {
+      "fingerprint": "system:edge:signature:tls-certificate:deploy/nginx.conf",
+      "decision": "verified"
+    },
+    {
+      "fingerprint": "vendor:examplemail:key-exchange:tls:api-endpoint",
+      "decision": "verified"
+    },
+    {
+      "fingerprint": "deps:npm:jsonwebtoken:ml-dsa-support",
+      "decision": "verified"
+    }
+  ],
+  "missed": []
+}

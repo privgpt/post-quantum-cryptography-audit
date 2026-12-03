@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+*.log
+# Audit output from real systems never belongs in this repository.
+/run-*/
+/output/

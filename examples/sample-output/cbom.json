@@ -1,0 +1,321 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:13989697-6507-488f-a1e1-24cd1b1fc4b1",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-03T18:32:55.805Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "migrate-post-quantum"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "audited-system",
+      "name": "parcel-api"
+    },
+    "properties": [
+      {
+        "name": "migrate-post-quantum:confirmed-records",
+        "value": "5"
+      },
+      {
+        "name": "migrate-post-quantum:omitted-unconfirmed-records",
+        "value": "3"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ecdh-ecdh-p-256-ephemeral-sender-static-recipient-with-hkdf-sha-256-and-aes-256-gcm-p-256-public-key-encryption",
+      "name": "ECDH P-256 (ephemeral sender, static recipient) with HKDF-SHA-256 and AES-256-GCM",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "parameterSetIdentifier": "P-256",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "parcel-api:src/exports/envelope.js",
+            "line": 8,
+            "additionalContext": "repo:parcel-api:public-key-encryption:ECDH-P256:src/exports/envelope.js: crypto.createECDH('prime256v1') for the sender key"
+          },
+          {
+            "location": "parcel-api:src/exports/envelope.js",
+            "line": 10,
+            "additionalContext": "repo:parcel-api:public-key-encryption:ECDH-P256:src/exports/envelope.js: computeSecret against the partner public key; the result keys AES-256-GCM"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "migrate-post-quantum:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "migrate-post-quantum:quantum-status",
+          "value": "vulnerable"
+        },
+        {
+          "name": "migrate-post-quantum:fingerprint",
+          "value": "repo:parcel-api:public-key-encryption:ECDH-P256:src/exports/envelope.js"
+        },
+        {
+          "name": "migrate-post-quantum:severity:repo:parcel-api:public-key-encryption:ECDH-P256:src/exports/envelope.js",
+          "value": "high"
+        },
+        {
+          "name": "migrate-post-quantum:evidence-level:repo:parcel-api:public-key-encryption:ECDH-P256:src/exports/envelope.js",
+          "value": "code"
+        },
+        {
+          "name": "migrate-post-quantum:blast-radius:repo:parcel-api:public-key-encryption:ECDH-P256:src/exports/envelope.js",
+          "value": "single_system"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ecdh-ecdhe-with-x25519-or-p-256-x25519-p-256-key-exchange",
+      "name": "ECDHE with X25519 or P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "cryptoFunctions": [
+            "keygen"
+          ],
+          "parameterSetIdentifier": "X25519, P-256",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "parcel-api:deploy/nginx.conf",
+            "line": 8,
+            "additionalContext": "system:edge:key-exchange:tls:deploy/nginx.conf: ssl_ecdh_curve X25519:prime256v1"
+          },
+          {
+            "location": "parcel-api:deploy/nginx.conf",
+            "line": 7,
+            "additionalContext": "system:edge:key-exchange:tls:deploy/nginx.conf: ssl_protocols TLSv1.2 TLSv1.3"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "migrate-post-quantum:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "migrate-post-quantum:quantum-status",
+          "value": "vulnerable"
+        },
+        {
+          "name": "migrate-post-quantum:fingerprint",
+          "value": "system:edge:key-exchange:tls:deploy/nginx.conf"
+        },
+        {
+          "name": "migrate-post-quantum:severity:system:edge:key-exchange:tls:deploy/nginx.conf",
+          "value": "high"
+        },
+        {
+          "name": "migrate-post-quantum:evidence-level:system:edge:key-exchange:tls:deploy/nginx.conf",
+          "value": "code"
+        },
+        {
+          "name": "migrate-post-quantum:blast-radius:system:edge:key-exchange:tls:deploy/nginx.conf",
+          "value": "single_system"
+        },
+        {
+          "name": "migrate-post-quantum:protocol:system:edge:key-exchange:tls:deploy/nginx.conf",
+          "value": "TLS 1.2, TLS 1.3"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/eddsa-ed25519-signature",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "parcel-api:deploy/sshd_config",
+            "line": 3,
+            "additionalContext": "system:access:signature:ssh-host-key:deploy/sshd_config: HostKey /etc/ssh/ssh_host_ed25519_key (path only; the key was not read)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "migrate-post-quantum:family",
+          "value": "EdDSA"
+        },
+        {
+          "name": "migrate-post-quantum:quantum-status",
+          "value": "vulnerable"
+        },
+        {
+          "name": "migrate-post-quantum:fingerprint",
+          "value": "system:access:signature:ssh-host-key:deploy/sshd_config"
+        },
+        {
+          "name": "migrate-post-quantum:severity:system:access:signature:ssh-host-key:deploy/sshd_config",
+          "value": "medium"
+        },
+        {
+          "name": "migrate-post-quantum:evidence-level:system:access:signature:ssh-host-key:deploy/sshd_config",
+          "value": "code"
+        },
+        {
+          "name": "migrate-post-quantum:blast-radius:system:access:signature:ssh-host-key:deploy/sshd_config",
+          "value": "multiple_systems"
+        },
+        {
+          "name": "migrate-post-quantum:protocol:system:access:signature:ssh-host-key:deploy/sshd_config",
+          "value": "SSH"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/rsa-rsassa-pkcs1-v1-5-with-sha-256-jws-rs256-key-size-not-in-source-signature",
+      "name": "RSASSA-PKCS1-v1_5 with SHA-256 (JWS RS256)",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "parameterSetIdentifier": "key size not in source",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "parcel-api:src/auth/tokens.js",
+            "line": 11,
+            "additionalContext": "repo:parcel-api:signature:RS256:src/auth/tokens.js: jwt.sign with algorithm 'RS256'"
+          },
+          {
+            "location": "parcel-api:src/auth/tokens.js",
+            "line": 15,
+            "additionalContext": "repo:parcel-api:signature:RS256:src/auth/tokens.js: jwt.verify restricted to algorithms ['RS256']"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "migrate-post-quantum:family",
+          "value": "RSA"
+        },
+        {
+          "name": "migrate-post-quantum:quantum-status",
+          "value": "vulnerable"
+        },
+        {
+          "name": "migrate-post-quantum:fingerprint",
+          "value": "repo:parcel-api:signature:RS256:src/auth/tokens.js"
+        },
+        {
+          "name": "migrate-post-quantum:severity:repo:parcel-api:signature:RS256:src/auth/tokens.js",
+          "value": "low"
+        },
+        {
+          "name": "migrate-post-quantum:evidence-level:repo:parcel-api:signature:RS256:src/auth/tokens.js",
+          "value": "code"
+        },
+        {
+          "name": "migrate-post-quantum:blast-radius:repo:parcel-api:signature:RS256:src/auth/tokens.js",
+          "value": "single_system"
+        },
+        {
+          "name": "migrate-post-quantum:protocol:repo:parcel-api:signature:RS256:src/auth/tokens.js",
+          "value": "JWT"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/x25519-curve25519-sha256-key-exchange",
+      "name": "curve25519-sha256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "cryptoFunctions": [
+            "keygen"
+          ],
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "parcel-api:deploy/sshd_config",
+            "line": 4,
+            "additionalContext": "system:access:key-exchange:ssh:deploy/sshd_config: KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "migrate-post-quantum:family",
+          "value": "X25519"
+        },
+        {
+          "name": "migrate-post-quantum:quantum-status",
+          "value": "vulnerable"
+        },
+        {
+          "name": "migrate-post-quantum:fingerprint",
+          "value": "system:access:key-exchange:ssh:deploy/sshd_config"
+        },
+        {
+          "name": "migrate-post-quantum:severity:system:access:key-exchange:ssh:deploy/sshd_config",
+          "value": "medium"
+        },
+        {
+          "name": "migrate-post-quantum:evidence-level:system:access:key-exchange:ssh:deploy/sshd_config",
+          "value": "code"
+        },
+        {
+          "name": "migrate-post-quantum:blast-radius:system:access:key-exchange:ssh:deploy/sshd_config",
+          "value": "single_system"
+        },
+        {
+          "name": "migrate-post-quantum:protocol:system:access:key-exchange:ssh:deploy/sshd_config",
+          "value": "SSH"
+        }
+      ]
+    }
+  ]
+}

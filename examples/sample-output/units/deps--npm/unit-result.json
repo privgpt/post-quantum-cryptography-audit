@@ -1,0 +1,61 @@
+{
+  "unit_result_version": 1,
+  "agent_id": "agent-deps",
+  "units": [
+    {
+      "coverage_id": "deps/npm",
+      "disposition": "partial",
+      "reviewed": [
+        "package.json"
+      ],
+      "checks": [
+        {
+          "method": "source",
+          "description": "Read package.json for cryptographic libraries",
+          "result": "One: jsonwebtoken ^9.0.0"
+        }
+      ],
+      "unresolved": [
+        "No lock file, so the resolved jsonwebtoken version is not known"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "fingerprint": "deps:npm:jsonwebtoken:ml-dsa-support",
+      "verdict": "needs_validation",
+      "title": "Whether jsonwebtoken can sign with ML-DSA is not established",
+      "scope": {
+        "kind": "dependency",
+        "name": "jsonwebtoken",
+        "unit": "deps/npm"
+      },
+      "asset": {
+        "family": "RSA",
+        "algorithm": "RS256 as used by parcel-api",
+        "function": "signature",
+        "protocol": "JWT",
+        "quantum_status": "vulnerable"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "package.json",
+          "repository": "parcel-api",
+          "line": 8,
+          "description": "jsonwebtoken ^9.0.0, with no lock file"
+        }
+      ],
+      "blockers": [
+        "The resolved version is unknown and the library documentation was not checked for the ML-DSA algorithm names of RFC 9964"
+      ],
+      "validation_plan": [
+        "Run npm ls jsonwebtoken in the deployed build to get the resolved version",
+        "Read that version's documentation and changelog for ML-DSA-44, ML-DSA-65 or ML-DSA-87; if absent, name a maintained alternative that has them"
+      ],
+      "provisional_band": "low",
+      "found_by": "agent-deps"
+    }
+  ],
+  "uncovered": []
+}

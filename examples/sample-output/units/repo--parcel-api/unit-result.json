@@ -1,0 +1,192 @@
+{
+  "unit_result_version": 1,
+  "agent_id": "agent-repo-parcel-api",
+  "units": [
+    {
+      "coverage_id": "repo/parcel-api",
+      "disposition": "covered",
+      "reviewed": [
+        "src/auth/tokens.js",
+        "src/exports/envelope.js",
+        "src/cache/key.js",
+        "src/mail/client.js",
+        "docs/data-handling.md"
+      ],
+      "checks": [
+        {
+          "method": "scanner",
+          "description": "scan-crypto.cjs over the repository",
+          "result": "31 candidate locations in 8 files"
+        },
+        {
+          "method": "source",
+          "description": "Read every file under src/ in full, including files with no scanner match",
+          "result": "Two public-key uses, one vendor call handed to vendor/communications. Dismissed as off the topic: SHA-1 naming cache entries in src/cache/key.js"
+        }
+      ],
+      "unresolved": []
+    }
+  ],
+  "findings": [
+    {
+      "fingerprint": "repo:parcel-api:signature:RS256:src/auth/tokens.js",
+      "verdict": "confirmed",
+      "title": "Session tokens are signed with RSA (RS256)",
+      "scope": {
+        "kind": "repository",
+        "name": "parcel-api",
+        "unit": "repo/parcel-api"
+      },
+      "description": "issueSessionToken signs one-hour session tokens with RS256 and verifySessionToken accepts only RS256. The key size is not visible in the repository.",
+      "asset": {
+        "family": "RSA",
+        "algorithm": "RSASSA-PKCS1-v1_5 with SHA-256 (JWS RS256)",
+        "parameters": "key size not in source",
+        "key_bits": null,
+        "function": "signature",
+        "protocol": "JWT",
+        "quantum_status": "vulnerable"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "src/auth/tokens.js",
+          "line": 11,
+          "description": "jwt.sign with algorithm 'RS256'"
+        },
+        {
+          "kind": "source",
+          "ref": "src/auth/tokens.js",
+          "line": 15,
+          "description": "jwt.verify restricted to algorithms ['RS256']"
+        }
+      ],
+      "evidence_level": "code",
+      "on_by_default": true,
+      "blast_radius": {
+        "reach": "single_system",
+        "what_falls_next": [],
+        "stays_isolated": [
+          "The partner export, which uses the partner's key",
+          "Operator access, which goes through the bastion"
+        ],
+        "rationale": "verifySessionToken in the same file is the only verifier in the repository. Whether another service outside the repository accepts these tokens was not seen."
+      },
+      "exposure": {
+        "harvest_now_decrypt_later": "not_applicable",
+        "data_lifetime": "short",
+        "key_lifetime": "long",
+        "reachability": "public",
+        "rationale": "Tokens last one hour (docs/data-handling.md). The comment at src/auth/tokens.js:6 says the key pair is created once at provisioning, and nothing in the repository rotates it."
+      },
+      "control": "first_party",
+      "severity": {
+        "level": "low",
+        "rationale": "Short-lived authentication: session tokens that last one hour, verified only by this service, which can rotate the key in place."
+      },
+      "migration": {
+        "target": [
+          "ML-DSA-65"
+        ],
+        "approach": "add_pq_alongside_classical",
+        "steps": [
+          "Read the signing algorithm and a key identifier from configuration instead of the literal at src/auth/tokens.js:11, with RS256 as the default so existing tokens and verifiers are unaffected",
+          "Make verifySessionToken accept the current and the next algorithm, selected by the token header key identifier",
+          "Deploy verification of both everywhere tokens are verified, then switch the signer, then drop RS256 after the longest token lifetime has passed",
+          "Check that a token with an ML-DSA-65 signature (3,309 bytes before encoding) fits the header and cookie size limits in use"
+        ],
+        "blockers": [
+          "Whether the installed jsonwebtoken version can sign with ML-DSA is not established: see deps:npm:jsonwebtoken:ml-dsa-support"
+        ],
+        "effort": "medium",
+        "references": [
+          "FIPS 204",
+          "RFC 9964"
+        ]
+      },
+      "remediation_status": "open",
+      "confidence": "high",
+      "found_by": "agent-repo-parcel-api"
+    },
+    {
+      "fingerprint": "repo:parcel-api:public-key-encryption:ECDH-P256:src/exports/envelope.js",
+      "verdict": "confirmed",
+      "title": "Partner shipment export is encrypted with ECDH on P-256",
+      "scope": {
+        "kind": "repository",
+        "name": "parcel-api",
+        "unit": "repo/parcel-api"
+      },
+      "description": "sealExport derives the AES-256-GCM key for the nightly export from an ECDH agreement between a fresh sender key and the partner's static P-256 public key. Anyone who holds the stored file and can break P-256 recovers the key.",
+      "asset": {
+        "family": "ECDH",
+        "algorithm": "ECDH P-256 (ephemeral sender, static recipient) with HKDF-SHA-256 and AES-256-GCM",
+        "parameters": "P-256",
+        "key_bits": 256,
+        "function": "public_key_encryption",
+        "quantum_status": "vulnerable"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "src/exports/envelope.js",
+          "line": 8,
+          "description": "crypto.createECDH('prime256v1') for the sender key"
+        },
+        {
+          "kind": "source",
+          "ref": "src/exports/envelope.js",
+          "line": 10,
+          "description": "computeSecret against the partner public key; the result keys AES-256-GCM"
+        }
+      ],
+      "evidence_level": "code",
+      "on_by_default": true,
+      "blast_radius": {
+        "reach": "single_system",
+        "what_falls_next": [],
+        "stays_isolated": [
+          "API traffic and session tokens, which use other keys"
+        ],
+        "rationale": "The partner public key is used only by sealExport. Breaking it exposes the stored exports and nothing else in this repository."
+      },
+      "exposure": {
+        "harvest_now_decrypt_later": "yes",
+        "data_lifetime": "medium",
+        "key_lifetime": "unknown",
+        "reachability": "partner",
+        "rationale": "docs/data-handling.md: the export holds shipment records (names, addresses, phone numbers) kept for 7 years, and the file is uploaded to object storage the partner controls."
+      },
+      "control": "first_party",
+      "severity": {
+        "level": "high",
+        "rationale": "Classical-only public-key encryption protecting stored customer data, on the default path: every nightly export uses it."
+      },
+      "migration": {
+        "target": [
+          "ML-KEM-768 (FIPS 203), through a standard encryption format that the partner also supports, to be agreed with the partner"
+        ],
+        "approach": "add_pq_alongside_classical",
+        "steps": [
+          "Leave the bytes the partner reads today unchanged until the partner can read a new form",
+          "Make the key agreement in sealExport selectable by configuration, with the current ECDH P-256 as the default and the output identical to today, proven by a test against a stored export",
+          "With the partner, choose a standard format that both sides' libraries support with ML-KEM or a standard hybrid; do not combine an ECDH secret and an ML-KEM secret with a derivation of our own",
+          "Reader first: the partner deploys reading of the new form and confirms it with a test file; only then does the nightly job switch",
+          "Keep producing the current form on request until the partner has retired its old reader"
+        ],
+        "blockers": [
+          "The partner must agree the format and publish a post-quantum public key",
+          "No standard post-quantum format has been chosen: this audit did not verify one for this use, so the choice needs a cited standard and library support on both sides"
+        ],
+        "effort": "large",
+        "references": [
+          "FIPS 203"
+        ]
+      },
+      "remediation_status": "open",
+      "confidence": "high",
+      "found_by": "agent-repo-parcel-api"
+    }
+  ],
+  "uncovered": []
+}

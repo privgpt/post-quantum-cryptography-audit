@@ -1,0 +1,171 @@
+[
+  {
+    "coverage_id": "deps/npm",
+    "kind": "dependency",
+    "area": "product",
+    "name": "npm",
+    "starting_points": [
+      "package.json"
+    ],
+    "companions": [
+      "DEPENDENCIES.md"
+    ],
+    "status": "partial",
+    "agent_id": "agent-deps",
+    "reviewed": [
+      "package.json"
+    ],
+    "checks": [
+      {
+        "method": "source",
+        "description": "Read package.json for cryptographic libraries",
+        "result": "One: jsonwebtoken ^9.0.0"
+      }
+    ],
+    "result_fingerprints": [
+      "deps:npm:jsonwebtoken:ml-dsa-support"
+    ],
+    "unresolved": [
+      "No lock file, so the resolved jsonwebtoken version is not known"
+    ]
+  },
+  {
+    "coverage_id": "repo/parcel-api",
+    "kind": "repository",
+    "area": "product",
+    "name": "parcel-api",
+    "starting_points": [
+      "src/"
+    ],
+    "companions": [
+      "CODEBASES.md",
+      "IDENTITY-AND-SIGNING.md"
+    ],
+    "status": "covered",
+    "agent_id": "agent-repo-parcel-api",
+    "reviewed": [
+      "src/auth/tokens.js",
+      "src/exports/envelope.js",
+      "src/cache/key.js",
+      "src/mail/client.js",
+      "docs/data-handling.md"
+    ],
+    "checks": [
+      {
+        "method": "scanner",
+        "description": "scan-crypto.cjs over the repository",
+        "result": "31 candidate locations in 8 files"
+      },
+      {
+        "method": "source",
+        "description": "Read every file under src/ in full, including files with no scanner match",
+        "result": "Two public-key uses, one vendor call handed to vendor/communications. Dismissed as off the topic: SHA-1 naming cache entries in src/cache/key.js"
+      }
+    ],
+    "result_fingerprints": [
+      "repo:parcel-api:public-key-encryption:ECDH-P256:src/exports/envelope.js",
+      "repo:parcel-api:signature:RS256:src/auth/tokens.js"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "system/build-and-release",
+    "kind": "system",
+    "area": "build_and_release",
+    "name": "build-and-release",
+    "starting_points": [],
+    "companions": [],
+    "status": "out_of_scope",
+    "agent_id": null,
+    "reviewed": [],
+    "checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "Not in scope for this run: the owner asked for the product only, and the repository holds no CI, signing or release configuration. Who can check: the platform owner"
+    ]
+  },
+  {
+    "coverage_id": "system/corporate-systems",
+    "kind": "system",
+    "area": "corporate_systems",
+    "name": "corporate-systems",
+    "starting_points": [],
+    "companions": [],
+    "status": "out_of_scope",
+    "agent_id": null,
+    "reviewed": [],
+    "checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "Not in scope for this run: the owner asked for the product only. Employee sign-in, email, laptops and workforce tools were not looked at. Who can check: the IT administrator"
+    ]
+  },
+  {
+    "coverage_id": "system/edge-and-access",
+    "kind": "system",
+    "area": "cloud_infrastructure",
+    "name": "edge-and-access",
+    "starting_points": [
+      "deploy/nginx.conf",
+      "deploy/sshd_config"
+    ],
+    "companions": [
+      "INFRASTRUCTURE.md"
+    ],
+    "status": "partial",
+    "agent_id": "agent-systems",
+    "reviewed": [
+      "deploy/nginx.conf",
+      "deploy/sshd_config"
+    ],
+    "checks": [
+      {
+        "method": "config",
+        "description": "Read both configuration files in full",
+        "result": "Classical TLS groups, classical SSH key exchange, Ed25519 host key"
+      }
+    ],
+    "result_fingerprints": [
+      "system:access:key-exchange:ssh:deploy/sshd_config",
+      "system:access:signature:ssh-host-key:deploy/sshd_config",
+      "system:edge:key-exchange:tls:deploy/nginx.conf",
+      "system:edge:signature:tls-certificate:deploy/nginx.conf"
+    ],
+    "unresolved": [
+      "The endpoint names did not resolve from where the audit ran, so the certificate algorithm and what the endpoints actually negotiate were not seen",
+      "The nginx, OpenSSL and OpenSSH versions on the hosts are not recorded in the repository"
+    ]
+  },
+  {
+    "coverage_id": "vendor/communications",
+    "kind": "vendor",
+    "area": "vendors",
+    "name": "communications",
+    "starting_points": [
+      "src/mail/client.js",
+      "docs/data-handling.md"
+    ],
+    "companions": [
+      "VENDORS.md"
+    ],
+    "status": "partial",
+    "agent_id": "agent-vendors",
+    "reviewed": [
+      "src/mail/client.js",
+      "docs/data-handling.md"
+    ],
+    "checks": [
+      {
+        "method": "source",
+        "description": "Read the client to see what data is sent and how",
+        "result": "Recipient name and address in message bodies, over HTTPS to the vendor API"
+      }
+    ],
+    "result_fingerprints": [
+      "vendor:examplemail:key-exchange:tls:api-endpoint"
+    ],
+    "unresolved": [
+      "ExampleMail publishes no statement on post-quantum cryptography that the audit could find, and api.examplemail.example did not resolve from where the audit ran"
+    ]
+  }
+]

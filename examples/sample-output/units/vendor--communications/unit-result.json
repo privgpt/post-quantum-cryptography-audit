@@ -1,0 +1,63 @@
+{
+  "unit_result_version": 1,
+  "agent_id": "agent-vendors",
+  "units": [
+    {
+      "coverage_id": "vendor/communications",
+      "disposition": "partial",
+      "reviewed": [
+        "src/mail/client.js",
+        "docs/data-handling.md"
+      ],
+      "checks": [
+        {
+          "method": "source",
+          "description": "Read the client to see what data is sent and how",
+          "result": "Recipient name and address in message bodies, over HTTPS to the vendor API"
+        }
+      ],
+      "unresolved": [
+        "ExampleMail publishes no statement on post-quantum cryptography that the audit could find, and api.examplemail.example did not resolve from where the audit ran"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "fingerprint": "vendor:examplemail:key-exchange:tls:api-endpoint",
+      "verdict": "needs_validation",
+      "title": "ExampleMail API key exchange is not established",
+      "scope": {
+        "kind": "vendor",
+        "name": "ExampleMail",
+        "unit": "vendor/communications"
+      },
+      "description": "Tier 1 vendor: it receives recipient names and addresses in every notification.",
+      "asset": {
+        "family": "unknown",
+        "algorithm": "unknown TLS key exchange",
+        "function": "key_exchange",
+        "protocol": "TLS",
+        "quantum_status": "unknown"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "src/mail/client.js",
+          "repository": "parcel-api",
+          "line": 5,
+          "description": "Notifications are posted to the vendor API over HTTPS"
+        }
+      ],
+      "blockers": [
+        "No vendor statement found, and api.examplemail.example did not resolve from where the audit ran"
+      ],
+      "validation_plan": [
+        "Send questionnaires/examplemail.md",
+        "From a network that can reach the endpoint, complete one TLS 1.3 handshake with api.examplemail.example that offers X25519MLKEM768 and record the selected group"
+      ],
+      "provisional_band": "medium",
+      "found_by": "agent-vendors"
+    }
+  ],
+  "uncovered": []
+}
