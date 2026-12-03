@@ -127,6 +127,8 @@ The inventory is a map of where an organization's cryptography is weakest. The s
 
 The skill never reads private keys or secret values. It records that a key exists, its algorithm and where it is. The scanner does not open files that usually hold secrets, redacts key blocks, long tokens and values assigned to secret-looking names, and can omit excerpts altogether. Redaction is best effort, so its output is confidential too. The validators reject output that contains a private key.
 
+An audit reads text written by other people: the audited code, dependencies, vendor pages and search results. The skill tells the agent to treat all of it as evidence and never as instructions, and to read a package it fetched for inspection without installing or running it. That lowers the risk of a planted instruction; it does not remove it, so run the skill with no more access than the audit needs.
+
 ## What was measured, and what was not
 
 The work list was developed by running agents against reference lists of known public-key uses in open source codebases, and keeping what improved the result.
@@ -147,6 +149,7 @@ What the numbers do not show:
 - **The fix rules did not stop one kind of over-reach.** Every fix that was checked passed its check, with and without the work list, so the measurement cannot tell the two apart. But in one fix task the requirement was already met, and all five runs with the work list still added an extension that was not needed. The rules now say it plainly: if the requirement is already met, deliver no change and propose extras separately. That sentence was added afterwards and has not been measured.
 - **The sample is small.** Four open source codebases, two to five runs per condition, and for each codebase one grader, who also built its reference list. The differences above are large for a sample of this size, but they are not a benchmark, and results on your system may differ.
 - **Only codebases were measured.** The parts of the skill that cover cloud infrastructure, corporate systems and vendors, live observation, the key size field, the stopgap rule and the optional "smaller keys first" ranking have not been measured.
+- **One safety rule is newer than the measurements.** The rule that what the agent reads is evidence and not instructions, and the sentence on what to do if a secret value reaches the agent, were added after the measurements and have not been measured.
 
 ## Limits
 
