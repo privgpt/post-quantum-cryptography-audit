@@ -1,7 +1,7 @@
 'use strict';
 
-const test = require('node:test');
 const assert = require('node:assert/strict');
+const test = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -25,6 +25,6 @@ test('SKILL.md frontmatter is plain YAML that skill installers accept', () => {
   for (const [key, value] of Object.entries(fields)) {
     // An unquoted YAML value may not contain ": " or " #"; strict parsers reject the first and truncate at the second.
     assert.ok(!/: | #/.test(value), `${key} contains ": " or " #", which breaks an unquoted YAML value`);
-    assert.ok(!/^["'>|[{&*!%@`]/.test(value), `${key} starts with a character that has a YAML meaning`);
+    assert.ok(!/^["'>|[{&*!%@`?:-]/.test(value), `${key} starts with a character that has a YAML meaning`);
   }
 });
