@@ -127,6 +127,8 @@ The inventory is a map of where an organization's cryptography is weakest. The s
 
 The skill never reads private keys or secret values. It records that a key exists, its algorithm and where it is. The scanner does not open files that usually hold secrets, redacts key blocks, long tokens and values assigned to secret-looking names, and can omit excerpts altogether. Redaction is best effort, so its output is confidential too. The validators reject output that contains a private key.
 
+An audit reads text written by other people: the audited code, dependencies, vendor pages and search results. The skill tells the agent to treat all of it as evidence and never as instructions, and to read a package it fetched for inspection without installing or running it. That lowers the risk of a planted instruction; it does not remove it, so run the skill with no more access than the audit needs.
+
 ## What was measured, and what was not
 
 The work list was developed by running agents against reference lists of known public-key uses in open source codebases, and keeping what improved the result.
