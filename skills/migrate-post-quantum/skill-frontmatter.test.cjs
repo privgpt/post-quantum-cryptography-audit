@@ -1,9 +1,9 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const test = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
+const test = require('node:test');
 
 function frontmatter() {
   const text = fs.readFileSync(path.join(__dirname, 'SKILL.md'), 'utf8');
