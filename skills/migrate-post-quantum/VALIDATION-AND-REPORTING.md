@@ -135,7 +135,7 @@ Derive every report from the validated `findings.json` and ledger. The prose nev
 
 #### Keep it short
 
-An earlier version of this skill produced reports too long to use. The limits:
+A report that is too long does not get read. The limits:
 
 - The ranked findings table comes straight after the summary, one row per record, highest first.
 - Detail sections only for `high` records, and for at most the ten top-ranked records in total. Each detail section is at most about 150 words. Everything else is its table row; the evidence is in `findings.json`.
