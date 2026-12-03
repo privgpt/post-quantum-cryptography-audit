@@ -137,7 +137,7 @@ The work list was developed by running agents against reference lists of known p
 | Wrong findings | none | none |
 | Time per audit | about 22 to 26 minutes | about 18 to 22 minutes |
 
-On a codebase held back until the wording was fixed, seven agents with the work list found 90.0% of the reference items against 74.6% for a plain agent, and 80.5% against 50.9% of the items marked hard to find.
+On a codebase held back until the wording was fixed, five runs with the work list found 90.0% of the reference items against 74.6% for five runs of a plain agent, and 80.5% against 50.9% of the items marked hard to find.
 
 Thorough mode is an opt-in alternative to the work list. It has not been measured in its current form, so nothing here says how it compares.
 
