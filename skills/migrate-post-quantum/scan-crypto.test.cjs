@@ -63,12 +63,13 @@ test('never prints private key material or long tokens', () => {
     'key.pem': `-----BEGIN RSA PRIVATE KEY-----\n${filler}\n${filler}\n-----END RSA PRIVATE KEY-----\n`,
     'env.sh': `export JWT_PUBLIC_KEY="${filler}${filler}" # RS256\n`,
   });
-  const result = scan(root);
-  const json = JSON.stringify(result);
-  assert.ok(!json.includes(filler));
-  const key = result.candidates.filter((c) => c.file === 'key.pem');
-  assert.deepEqual(key.map((c) => c.pattern).sort(), ['key-or-certificate-file', 'private-key-material']);
-  assert.ok(result.candidates.some((c) => c.file === 'env.sh' && c.text.includes('[redacted]')));
+  for (const result of [scan(root), scan(root, { lineExcerpts: true })]) {
+    const json = JSON.stringify(result);
+    assert.ok(!json.includes(filler));
+    const key = result.candidates.filter((c) => c.file === 'key.pem');
+    assert.deepEqual(key.map((c) => c.pattern).sort(), ['key-or-certificate-file', 'private-key-material']);
+  }
+  assert.ok(scan(root, { lineExcerpts: true }).candidates.some((c) => c.file === 'env.sh' && c.text.includes('[redacted]')));
 });
 
 test('flags key and certificate files by name, including binary keystores', () => {
@@ -123,15 +124,29 @@ test('does not open secret containers and redacts values assigned to secret-look
     'config.yaml': 'jwt_secret: hunter2hunter2 # HS256\n',
     'app.js': "const apiKey = 'sk-short-123'; // used for RS256 exchange\nconst token = jwt.sign(payload, key, { algorithm: 'RS256' });\n",
   });
-  const result = scan(root);
-  const json = JSON.stringify(result.candidates);
-  for (const secret of ['abc12345', 'hunter2hunter2', 'sk-short-123']) assert.ok(!json.includes(secret), secret);
-  assert.deepEqual(result.stats.secret_files_not_opened.sort(), ['.env', 'deploy/server.key', 'prod.tfvars']);
-  assert.deepEqual(patternsAt(result, '.env'), []);
-  assert.deepEqual(patternsAt(result, 'deploy/server.key'), ['key-or-certificate-file']);
-  assert.ok(result.candidates.some((c) => c.file === 'app.js' && c.text.includes('jwt.sign(payload')));
+  for (const result of [scan(root), scan(root, { lineExcerpts: true })]) {
+    const json = JSON.stringify(result.candidates);
+    for (const secret of ['abc12345', 'hunter2hunter2', 'sk-short-123']) assert.ok(!json.includes(secret), secret);
+    assert.deepEqual(result.stats.secret_files_not_opened.sort(), ['.env', 'deploy/server.key', 'prod.tfvars']);
+    assert.deepEqual(patternsAt(result, '.env'), []);
+    assert.deepEqual(patternsAt(result, 'deploy/server.key'), ['key-or-certificate-file']);
+  }
+  assert.ok(scan(root, { lineExcerpts: true }).candidates.some((c) => c.file === 'app.js' && c.text.includes('jwt.sign(payload')));
   const bare = scan(root, { noExcerpts: true });
   assert.ok(bare.candidates.length > 0 && bare.candidates.every((c) => c.text.startsWith('[')));
+});
+
+test('by default reports only the matched term, never the rest of the line', () => {
+  const root = tree({
+    'app.js': "const k = 'zq9-short'; jwt.sign(p, k, { algorithm: 'RS256' });\n",
+    'package.json': '{ "dependencies": { "jsonwebtoken": "^9.0.0" }, "token": "zq9-short" }\n',
+  });
+  const result = scan(root);
+  assert.ok(!JSON.stringify(result.candidates).includes('zq9-short'));
+  assert.ok(result.candidates.length > 0 && result.candidates.every((c) => c.text.startsWith('[')));
+  assert.ok(result.candidates.some((c) => c.file === 'app.js' && c.pattern === 'rsa' && c.text === '[match] RS256'));
+  assert.ok(result.candidates.some((c) => c.pattern === 'crypto-library' && c.text === '[match] jsonwebtoken'));
+  assert.equal(result.options.lineExcerpts, false);
 });
 
 test('points at release steps and network clients, which carry no algorithm name', () => {

@@ -125,7 +125,7 @@ examples/
 
 The inventory is a map of where an organization's cryptography is weakest. The skill writes it outside the audited repositories and tells the agent not to paste it into public issues or pull requests. Keep it where you keep other security findings.
 
-The skill never reads private keys or secret values. It records that a key exists, its algorithm and where it is. The scanner does not open files that usually hold secrets, redacts key blocks, long tokens and values assigned to secret-looking names, and can omit excerpts altogether. Redaction is best effort, so its output is confidential too. The validators reject output that contains a private key.
+The skill never reads private keys or secret values. It records that a key exists, its algorithm and where it is. The scanner does not open files that usually hold secrets, reports key blocks by location only, and by default writes only the cryptographic term that matched, never the source line around it. Full-line excerpts are an opt-in (`--line-excerpts`) whose redaction is best effort, and the skill tells the agent not to use it unless the user says the tree holds no secrets. Treat the scanner's output as confidential too. The validators reject output that contains a private key.
 
 An audit reads text written by other people: the audited code, dependencies, vendor pages and search results. The skill tells the agent to treat all of it as evidence and never as instructions, and to read a package it fetched for inspection without installing or running it. That lowers the risk of a planted instruction; it does not remove it, so run the skill with no more access than the audit needs.
 
@@ -149,7 +149,7 @@ What the numbers do not show:
 - **The fix rules did not stop one kind of over-reach.** Every fix that was checked passed its check, with and without the work list, so the measurement cannot tell the two apart. But in one fix task the requirement was already met, and all five runs with the work list still added an extension that was not needed. The rules now say it plainly: if the requirement is already met, deliver no change and propose extras separately. That sentence was added afterwards and has not been measured.
 - **The sample is small.** Four open source codebases, two to five runs per condition, and for each codebase one grader, who also built its reference list. The differences above are large for a sample of this size, but they are not a benchmark, and results on your system may differ.
 - **Only codebases were measured.** The parts of the skill that cover cloud infrastructure, corporate systems and vendors, live observation, the key size field, the stopgap rule and the optional "smaller keys first" ranking have not been measured.
-- **One safety rule is newer than the measurements.** The rule that what the agent reads is evidence and not instructions, and the sentence on what to do if a secret value reaches the agent, were added after the measurements and have not been measured.
+- **Some safety rules are newer than the measurements.** The rule that what the agent reads is evidence and not instructions, the rule to fetch third-party content narrowly, the limits on what a remediation agent may change, the scanner writing only the matched term by default, and the sentence on what to do if a secret value reaches the agent were added after the measurements and have not been measured. Two lines of the measured work list (what every helper is told about downloads, and area E) were tightened to match.
 
 ## Limits
 

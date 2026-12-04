@@ -55,6 +55,8 @@ That decision lets the agent open pull requests. It does not approve any change:
 - Add something the work item does not ask for. If the requirement is already met, deliver no change.
 - Put the audit's findings, the inventory or internal hostnames into a public pull request or commit message. Describe the change, not the weakness map.
 - Touch anything outside the chosen work item.
+- Change CI, build or release workflow files, unless the chosen work item names that file (for example a release signing step). Never change branch protection, required checks, repository or organization settings, secrets, runners or webhooks.
+- Change anything outside the repository: the machine the agent runs on, its system services, packages, shell or SSH configuration, or any shared or production system. A change to a server's configuration is a file in a pull request, applied by a person.
 
 ### The four fix rules
 

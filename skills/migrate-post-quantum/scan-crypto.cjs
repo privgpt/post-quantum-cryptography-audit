@@ -9,15 +9,19 @@
  *
  *   node scan-crypto.cjs <directory> [--out <candidates.json>]
  *        [--include-vendored] [--max-per-file <n>] [--max-file-bytes <n>]
- *
- *        [--no-excerpts]
+ *        [--line-excerpts | --no-excerpts]
  *
  * It walks the working tree, including files git does not track. Files that
  * usually hold secrets (.env, *.tfvars, *.tfstate, private key files and
  * keystores) are reported by name and never opened. In other files a private
- * key block is reported by location only, and long tokens and values assigned
- * to secret-looking names are redacted from the excerpt. Redaction is best
- * effort: treat candidates.json as confidential, or pass --no-excerpts.
+ * key block is reported by location only.
+ *
+ * By default a candidate's text is only the cryptographic term that matched
+ * (for example "RS256" or "jsonwebtoken"), never the rest of the source line,
+ * so no value from the scanned file reaches the output. --no-excerpts omits
+ * even that. --line-excerpts is an opt-in for trees the user has said hold no
+ * secrets: it adds the matched line, with long tokens and values assigned to
+ * secret-looking names redacted. That redaction is best effort.
  */
 
 const fs = require('fs');
@@ -65,8 +69,14 @@ function manifestEcosystem(fileName) {
 
 const isLockFile = (fileName) => /lock|\.sum$|shrinkwrap/.test(fileName);
 
-function excerpt(line, relative, options) {
+const MATCH_LENGTH = 60;
+
+function excerpt(line, relative, options, matched) {
   if (options.noExcerpts) return '[excerpt omitted]';
+  if (!options.lineExcerpts) {
+    // Only the term the fixed pattern matched: crypto vocabulary, not file content.
+    return `[match] ${matched.trim().replace(LONG_TOKEN, '[redacted]').slice(0, MATCH_LENGTH)}`;
+  }
   let text = line.trim().replace(QUOTED_SECRET, '$1[redacted]');
   if (CONFIG_FILE.test(relative)) text = text.replace(BARE_SECRET, '$1[redacted]');
   return text.replace(LONG_TOKEN, '[redacted]').slice(0, EXCERPT_LENGTH);
@@ -157,15 +167,16 @@ function scanFile(root, relative, options, stats) {
           library: library.name,
           file: relative,
           line: lineNumber,
-          text: excerpt(line, relative, options),
+          text: excerpt(line, relative, options, library.name),
         });
       }
     }
     // Lock files repeat every transitive package; only library names are useful there.
     if (lockFile || line.length > 4000) return;
     for (const pattern of compiled) {
-      if (pattern.re.test(line)) {
-        push({ pattern: pattern.id, family: pattern.family, hint: pattern.hint, file: relative, line: lineNumber, text: excerpt(line, relative, options) });
+      const match = pattern.re.exec(line);
+      if (match) {
+        push({ pattern: pattern.id, family: pattern.family, hint: pattern.hint, file: relative, line: lineNumber, text: excerpt(line, relative, options, match[0]) });
       }
     }
   });
@@ -178,6 +189,7 @@ function scan(root, options = {}) {
     maxPerFile: options.maxPerFile || 8,
     maxFileBytes: options.maxFileBytes || 2 * 1024 * 1024,
     noExcerpts: Boolean(options.noExcerpts),
+    lineExcerpts: Boolean(options.lineExcerpts) && !options.noExcerpts,
   };
   const stats = { secret_files_not_opened: [], files_scanned: 0, skipped_binary: 0, skipped_symlinks: 0, skipped_large: [], ignored_directories: [], unreadable: 0, suppressed: 0 };
   const candidates = [];
@@ -229,7 +241,7 @@ function main(argv) {
     return 2;
   }
   if (args.positional.length !== 1) {
-    console.error('Usage: node scan-crypto.cjs <directory> [--out <candidates.json>] [--include-vendored] [--max-per-file <n>] [--max-file-bytes <n>] [--no-excerpts]');
+    console.error('Usage: node scan-crypto.cjs <directory> [--out <candidates.json>] [--include-vendored] [--max-per-file <n>] [--max-file-bytes <n>] [--line-excerpts | --no-excerpts]');
     return 2;
   }
   const root = path.resolve(args.positional[0]);
@@ -242,6 +254,7 @@ function main(argv) {
     maxPerFile: Number(args.flags['max-per-file']) || undefined,
     maxFileBytes: Number(args.flags['max-file-bytes']) || undefined,
     noExcerpts: args.flags['no-excerpts'],
+    lineExcerpts: args.flags['line-excerpts'],
   });
   const json = `${JSON.stringify(result, null, 2)}\n`;
   if (args.flags.out) {
