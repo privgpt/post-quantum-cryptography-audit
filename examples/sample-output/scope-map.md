@@ -4,9 +4,9 @@ Example output for the made-up service in [`../sample-target`](../sample-target)
 
 ## What was given
 
-One repository, `parcel-api`. The request named the repository, the systems its `deploy/` directory describes, its vendors and its dependencies. The run was started out of the box, so nothing else was asked.
+One repository, `parcel-api`. The strategy from the interview named the repository, the systems its `deploy/` directory describes, its vendors and its dependencies.
 
-Read-only access found for this run: the repository, public DNS and public web search. No cloud or tool connectors and no credentials were present. Live observation was on, but `api.parcel.example` and `api.examplemail.example` returned no address from where the audit ran, so nothing could be observed live.
+Read-only access found for this run: the repository, public DNS and public web search. No cloud or tool connectors and no credentials were present. Live observation was enabled in `strategy.md`, but `api.parcel.example` and `api.examplemail.example` returned no address from where the audit ran, so nothing could be observed live.
 
 ## The five areas
 
@@ -18,7 +18,7 @@ Read-only access found for this run: the repository, public DNS and public web s
 | Corporate systems | Out of scope: the owner asked for the product only | Not at all |
 | Vendors | ExampleMail | Its public documentation only |
 
-This scope was stated at the start of the run and the run carried on without waiting.
+This scope was settled in `strategy.md` at the start of the run.
 
 ## What the system is
 

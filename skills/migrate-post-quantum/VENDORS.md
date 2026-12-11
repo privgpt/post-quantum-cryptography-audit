@@ -20,8 +20,8 @@ You cannot audit a vendor's internals. You can establish what they publish, what
   A marketing sentence about being "quantum-safe" is a document claim: record exactly
   what it says and which product and endpoint it covers.
 - Observation of a vendor endpoint is one ordinary TLS handshake to a public endpoint
-  the organization already uses. It is on by default; skip it only when live
-  observation was turned off. Nothing
+  the organization already uses. It is off by default; run it only when live
+  observation is enabled in strategy.md (or the unit brief). Nothing
   more: no scanning, no authentication attempts, no other hosts.
 - Rank vendors by the data they hold or carry and how long it must stay confidential,
   not by size or spend.

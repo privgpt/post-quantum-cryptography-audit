@@ -23,8 +23,8 @@ Batch records by unit, at most about 15 per verifier, so the verifier can keep t
 ```text
 You did not write these records. For each one, try to show that it is wrong.
 You change nothing in the audited systems, read no secret material, and contact
-no vendor. Use read-only live observation, inside the safety rules, unless your
-brief says it was turned off.
+no vendor. Use read-only live observation, inside the safety rules, only if your
+brief enables it (it is off by default).
 
 For every record:
 1. Open every evidence item. Confirm the path, line, resource or URL exists and
@@ -158,7 +158,7 @@ Never claim that a control or an algorithm is in use, or absent, on a live syste
 
 #### `REPORT.md` ([templates/REPORT.md](templates/REPORT.md))
 
-1. **Run summary**: whether the run was out of the box or followed a strategy, scope, path (work list or thorough, with the profile), threat profile, ranking option if one is on, what was observed live and with which access (or that observation was turned off), the assumptions the run made, whether verification was the work list's gap pass, independent or a self-review, source of the confidentiality lifetimes, prior runs used. Run status and coverage are separate facts: a run can be `complete` (every phase finished, validators pass) while units are `partial`. State both. A `quick`, scoped, budget-limited or incomplete run says in its first paragraph that it is partial and what it left out.
+1. **Run summary**: whether the run started with an interview or a provided `strategy.md`, scope, path (work list or thorough, with the profile), threat profile and ranking option (explaining the fixed defaults used, such as `accelerated` profile, hybrid-first migration target, and draft/hand-off pull requests when not overridden), what was observed live and with which access (or that live observation was off), whether area G local builds were off (static-only, default) or enabled, the assumptions the run made, whether verification was the work list's gap pass, independent or a self-review, source of the confidentiality lifetimes, prior runs used. Run status and coverage are separate facts: a run can be `complete` (every phase finished, validators pass) while units are `partial`. State both. A `quick`, scoped, budget-limited or incomplete run says in its first paragraph that it is partial and what it left out.
 2. **Posture in one paragraph**: where the organization stands, in plain words.
 3. **Counts**: records by severity and by area (product, build and release, cloud infrastructure, corporate systems, vendors); confirmed records by evidence level; how many are already hybrid or post-quantum; how many are `needs_validation`. Then the keys and roots that several systems trust, each with what falls next.
 4. **Findings table**, ranked by band and then by the [rank rules](ALGORITHMS.md#rank): on by default before optional, confidentiality before signatures, more relying parties and longer lifetimes, confirmed before unconfirmed. Mark the ones raised by blast radius and the ones lowered by the `harvest-first` profile, with their `base_level`. Columns: rank, severity, title, where (the first place and a count of the others), function, key size, evidence label, reach, who controls it, proposed approach.
@@ -169,7 +169,7 @@ Never claim that a control or an algorithm is in use, or absent, on a live syste
 9. **Symmetric and hash notes**, only in a thorough run that recorded them. Otherwise one line under coverage: they were out of scope.
 10. **Coverage**: the five areas with the status of each, units by status from the ledger, every `partial`, `blocked`, `deferred` and `out_of_scope` unit with its reason, what was excluded and why, any helper that returned late, and what the gap pass or the coverage critic last reported.
 11. **Limits**: what this audit cannot show. Always include: configuration in repositories may differ from what runs; vendor claims were not independently tested unless marked as observed; the scanner and the agents can miss uses; standards and product support change.
-12. **Next step**: the one decision. Point to `REMEDIATION-PLAN.md` and ask once which work items to remediate, with "all code-fixable items" as an option. If the strategy decided it already, say what happens next instead of asking.
+12. **Next step**: the mandatory human gate. Point to `REMEDIATION-PLAN.md` and ask once for explicit approval of which work items to remediate, with "all code-fixable items" as an option (unless `strategy.md` set `audit_only`).
 
 The confidentiality notice is the first line of the report, above the title, as in the template.
 

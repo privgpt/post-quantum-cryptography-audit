@@ -1,29 +1,69 @@
 # Discovery
 
-Both audit paths start here. The opening question, "Find it before you ask" and Step 1 (the five areas and the scope) apply to every run. On the default work list path, the ledger then needs only one unit per repository and one per other area, and the rest of the work follows [WORKLIST.md](WORKLIST.md). Steps 2 to 5 in full, with a unit for each system and vendor group, are for the thorough path.
+Both audit paths start here. The setup interview (or a human-provided `strategy.md`), "Find it before you ask" and Step 1 (the five areas and the scope) apply to every run. On the default work list path, the ledger then needs only one unit per repository and one per other area, and the rest of the work follows [WORKLIST.md](WORKLIST.md). Steps 2 to 5 in full, with a unit for each system and vendor group, are for the thorough path.
 
 ### Phase 1: Build the scope map and the coverage ledger
 
 The parent runs this phase. Its outputs are `run-metadata.json`, `scope-map.md` and `coverage-ledger.json`. Nothing is classified yet; the goal is a complete list of what has to be looked at.
 
-## Before Phase 1: out of the box or interview
+## Before Phase 1: setup interview
 
-Ask the one opening question from [SKILL.md](SKILL.md#the-opening-question), unless the request already answers it or nobody is there to answer.
+Before auditing, always ask the 4 setup questions below together in one message (one question card) and write the answers to `<output-dir>/strategy.md`.
 
-**Out of the box.** No further questions. Use the defaults in [Audit setup](SKILL.md#audit-setup) and go to Step 1.
+The only case where the interview is skipped is when a human has already provided a `strategy.md` file (for example, an organization policy reused across multiple repositories in a workstream). If no `strategy.md` is provided and no human is available to answer, stop and ask for a `strategy.md` rather than running with assumptions.
 
-**Interview.** Ask these together, in one message, and accept "skip" or silence on any of them as "use the default". Do not ask follow-up questions unless an answer cannot be acted on.
+**Interview rules:**
+- Ask in plain language. Never use internal names (such as area letters like "area G", profile names like "accelerated" or "harvest-first", "work list", or "band") in questions to the user.
+- Give one sentence on why each question matters.
+- Keep it to these 4 questions so they fit in one question card, and do not reference tables or files the user hasn't seen.
+- Accept "skip", "not sure", or silence on any individual question as "use the safe default". Do not ask follow-up questions unless an answer cannot be acted on.
 
-1. Scope: which of the five areas to include, and anything to leave out.
-2. Which data must stay confidential for years, and for how long.
-3. Compliance drivers or deadlines: regulations, customer commitments, contract terms.
-4. Access: read-only credentials or connectors you should use beyond what is already present, and anything you should not look at live.
-5. The vendors that matter most.
-6. How remediation should be delivered: audit only, ask after the report, or open pull requests for everything code-fixable without stopping. Any conventions for those pull requests.
-7. Risk tolerance: the threat profile, hybrid first or pure post-quantum where both exist, and whether dependency upgrades are welcome.
-8. How deep: the default work list, or the slower thorough path. Whether to rank smaller keys first inside a band.
+Ask these 4 questions verbatim (or preserving their exact options, defaults, and one-sentence reasons):
 
-Write the answers to `<output-dir>/strategy.md` from [templates/strategy.md](templates/strategy.md), record its path in `run-metadata.json`, and follow it for the rest of the run. Do not record a compliance requirement the person did not state.
+1. **What should I check?**
+   - Why: Deciding what to include up front keeps the audit focused on what you own and have access to.
+   - Just this repo's code and config (default/recommended)
+   - This repo plus how it's built and released (CI, code signing)
+   - The whole company: cloud accounts, internal tools, vendors (needs you to give access)
+
+2. **I only read files by default. Should I also do any of these?** (pick any, or none)
+   - Why: Staying read-only avoids installing packages or touching live servers unless you want deeper checks.
+   - Build and run the app on this machine (installs packages, finds more issues)
+   - Connect to your live servers to check their encryption settings (read-only)
+   - Picking none keeps the audit read-only (default/recommended).
+
+3. **What data has to stay secret the longest, and do you have any deadlines?**
+   - Why: Attackers can record encrypted traffic today and decrypt it later, so long-lived data gets fixed first.
+   - Examples: "customer health records, 10+ years", "federal contract requires migration by 2027". "Not sure" is fine (default).
+
+4. **What happens after the report?**
+   - Why: You always review the findings first; this just sets whether I stop at the report or prepare pull requests when you approve fixes.
+   - I show you the findings, you pick what to fix, and I open draft pull requests your team takes over (default/recommended)
+   - Report only, no code changes
+
+**How answers map to internal settings:**
+- **Q1 (scope across the five areas):**
+  - "Just this repo's code and config" (default): `product` (this repository and its dependencies) is in scope; `build_and_release`, `cloud_infrastructure`, `corporate_systems`, and `vendors` are recorded `out_of_scope` in the ledger.
+  - "This repo plus how it's built and released": `product` and `build_and_release` are in scope; `cloud_infrastructure`, `corporate_systems`, and `vendors` are recorded `out_of_scope`.
+  - "The whole company": all five areas (`product`, `build_and_release`, `cloud_infrastructure`, `corporate_systems`, `vendors`) are in scope, using whatever access the user provides or is already present.
+- **Q2 (execution controls):**
+  - None selected (default): live observation is off, and local builds and runs (area G) are off (static-only).
+  - "Build and run the app on this machine": local builds and runs (area G) are enabled.
+  - "Connect to your live servers to check their encryption settings": live observation is enabled (read-only, within hard limits).
+- **Q3 (data lifetimes and compliance):** record stated lifetimes and compliance drivers/deadlines in `strategy.md`. If "not sure", take lifetimes from repository docs where available, otherwise record `unknown`. Do not record a compliance requirement the person did not state.
+- **Q4 (remediation delivery):**
+  - "I show you the findings, you pick what to fix, and I open draft pull requests your team takes over" (default): `ask_after_report`, with `draft` pull requests and `open and hand off` follow-up.
+  - "Report only, no code changes": `audit_only`.
+
+**Fixed defaults (do not ask up front; record in `strategy.md` and explain in the report):**
+- **Threat profile and ranking:** use `accelerated` and `default` in-band ranking; state this in the report.
+- **Hybrid vs. pure post-quantum:** always hybrid first (add the new algorithm alongside the existing one).
+- **Audit depth:** standard `worklist` path unless the user's prompt explicitly asks for "thorough", "deep", or "exhaustive".
+- **Vendors:** list any vendors found and draft questionnaires; do not ask up front.
+- **Dependency upgrades:** ask when the user picks fixes after the report, not up front.
+- **Pull request mode:** `draft` and `open and hand off` stay the default; a user can still request ready-for-review pull requests or staying with open pull requests in free text or a provided `strategy.md`.
+
+Write the answers and fixed defaults to `<output-dir>/strategy.md` from [templates/strategy.md](templates/strategy.md), record its path and `"start": "interview"` (or `"strategy_file"` if pre-supplied) in `run-metadata.json`, and follow it for the rest of the run.
 
 ## Find it before you ask
 
@@ -54,9 +94,9 @@ Map the organization across five areas. Every unit in the ledger belongs to exac
 | Corporate systems (`corporate_systems`) | Employee sign-in (SSO), laptops and laptop security agents, email and drive, chat, docs, issue tracking, password manager, HR systems |
 | Vendors (`vendors`) | AI and model providers, customer auth, logging and monitoring, billing, data processors |
 
-Settle whatever is missing from [Audit setup](SKILL.md#audit-setup) from the defaults or from `strategy.md`. Establish what read-only access you have by looking: which repositories you can read, which cloud profiles and tool connectors are present, whether public web search works. The only reason to stop here is having no starting point at all: no repository, no code host organization, no account and no domain.
+Settle the setup from `strategy.md` (and safe defaults for any skipped question). Establish what read-only access you have by looking: which repositories you can read, which cloud profiles and tool connectors are present, whether public web search works. Stop if no `strategy.md` is available and no human can answer, or if you have no starting point at all: no repository, no code host organization, no account and no domain.
 
-State the scope in a few short bullets, then carry on. Do not wait for a go-ahead:
+State the scope in a few short bullets, then carry on:
 
 ```text
 - Product: <what is in scope, and how I can see it>
@@ -64,7 +104,7 @@ State the scope in a few short bullets, then carry on. Do not wait for a go-ahea
 - Cloud infrastructure: <...>
 - Corporate systems: <...>
 - Vendors: <...>
-- Access: <repositories, connectors, web search; live observation on, or turned off by whom>
+- Access: <repositories, connectors, web search; live observation off by default or enabled in strategy.md; area G static-only by default or enabled in strategy.md>
 - Left out: <areas or systems out of scope, and why>
 ```
 
@@ -150,7 +190,7 @@ Keep it under about 1,500 words. It is given to every unit agent, so it must be 
 6. Ecosystems.
 7. Keys and roots that discovery already shows several systems trust (a private certificate authority, the SSO signing key, a release signing key). Unit agents use this list for blast radius.
 8. What is out of scope and why.
-9. The threat profile, the access you have, and whether live observation is on or was turned off.
+9. The threat profile, the access you have, and whether live observation and local builds (area G) are off (default) or enabled.
 10. Gaps from prior runs that this run takes on.
 
 ## Step 4: Seed `coverage-ledger.json`
@@ -228,4 +268,4 @@ node <skill-dir>/validate-coverage-ledger.cjs <output-dir>/coverage-ledger.json
 
 The validator fails a ledger that has no unit for one of the five areas. Fix every error before assigning work. Then tell the human the unit list with counts per area and per kind, and name anything you could not enumerate. This is the last cheap moment to correct the scope.
 
-Do not wait for an answer. If discovery found repositories, systems or vendors beyond what you stated in Step 1, add them when they belong to the organization and the strategy does not exclude them, and say that you did. A person who wants a narrower run can say so at any time; units not yet started are then marked `out_of_scope`.
+Carry on into Phase 2. If discovery found repositories, systems or vendors beyond what you stated in Step 1, add them when they belong to the organization and the strategy does not exclude them, and say that you did. A person who wants a narrower run can say so at any time; units not yet started are then marked `out_of_scope`.

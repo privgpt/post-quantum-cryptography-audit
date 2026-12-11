@@ -10,11 +10,11 @@ Token signing, SSO and artifact signing are in [IDENTITY-AND-SIGNING.md](IDENTIT
 
 ```
 - Configuration in a repository states intent. Record it as "config" evidence. What
-  actually runs is established only by observation. Observe by default: do not
-  leave a fact at "code only" when one read-only query or handshake settles it. If
-  live observation was turned off, or you have no access, and the difference
-  matters, write a needs_validation record with the exact read-only command that
-  settles it and who can run it.
+  actually runs is established only by observation. When live observation is
+  enabled in your brief, do not leave a fact at "code only" when one read-only
+  query or handshake settles it. When live observation is off (the default), or
+  you have no access, and the difference matters, write a needs_validation record
+  with the exact read-only command that settles it and who can run it.
 - When you observe: read-only calls only, one handshake per endpoint, no scanning,
   no authentication attempts, only systems the organization owns or uses, and
   record the exact command and date.

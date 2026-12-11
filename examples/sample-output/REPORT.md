@@ -13,8 +13,8 @@ Produced with the `migrate-post-quantum` skill. Run `run-1`, 2026-12-03. Run sta
 | Scope | Product: repository `parcel-api` and ecosystem `npm`. Cloud infrastructure: system area `edge-and-access` (public TLS endpoint, bastion SSH). Vendors: group `communications`. Build and release, and corporate systems: out of scope |
 | Path | Thorough, `standard` profile, because the request asked for independent verification of every record. The default is the work list |
 | Threat profile | `accelerated`: the severity bands as written. Ranking: default |
-| Start | Out of the box |
-| Live observation | On. Public DNS only: `api.parcel.example` and `api.examplemail.example` returned no address from where the audit ran, so no handshake could be made. Nothing was observed live; every system fact comes from files in the repository |
+| Start | Interview: `strategy.md` |
+| Live observation | Enabled in `strategy.md`. Public DNS only: `api.parcel.example` and `api.examplemail.example` returned no address from where the audit ran, so no handshake could be made. Nothing was observed live; every system fact comes from files in the repository |
 | Assumptions | Scope taken from the request: the repository, the systems its `deploy/` directory describes, its vendors and its dependencies. Operator session lifetime recorded as unknown, because `docs/data-handling.md` does not give one |
 | Verification | Independent: one verifier that wrote none of the records checked all eight |
 | Access | The `parcel-api` repository and public web search. No cloud or tool connectors |
@@ -145,6 +145,6 @@ The coverage critic reported nothing new after the first pass. It noted that ope
 
 Nothing has been changed. `REMEDIATION-PLAN.md` has 5 work items. Four are delivered as pull requests in `parcel-api`; two of those have steps that can start now (WI-002 step 1, WI-004 steps 1 and 2), and two wait on a version check (WI-001, WI-003). One is a task for a person (WI-005).
 
-One decision is open: which work items to remediate. The choices are all code-fixable items, a list of IDs, or none for now. For each chosen item an agent first tests the unchanged system against the requirement, and if a change is needed opens a pull request and stays with it until it is merged or closed. Merging, key generation, production deploys and vendor contact stay with a person.
+One decision is open: which work items to remediate. The choices are all code-fixable items, a list of IDs, or none for now. For each chosen item an agent first tests the unchanged system against the requirement, and if a change is needed opens a draft pull request and hands it off after local tests pass (or ready for review / stays with it if `strategy.md` asks). Merging, key generation, production deploys and vendor contact stay with a person.
 
 A plain-English memo and a short chat summary of this report are in `MEMO.md` and `SLACK-SUMMARY.md`.

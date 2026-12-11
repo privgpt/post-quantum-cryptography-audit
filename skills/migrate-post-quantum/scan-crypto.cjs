@@ -35,11 +35,13 @@ const PRIVATE_KEY_END = /-----END ([A-Z0-9 ]+ )?PRIVATE KEY-----/;
 const LONG_TOKEN = /[A-Za-z0-9+/_=-]{40,}/g;
 const EXCERPT_LENGTH = 200;
 const UNOPENED_KEY_FILE = /(\.(key|p12|pfx|jks|keystore)|(^|\/)id_(rsa|dsa|ecdsa|ed25519))$/;
-const SECRET_FILE = /(^|\/)(\.env(\.[^/]*)?|\.npmrc|\.netrc|\.pypirc|\.htpasswd|[^/]*\.tfvars(\.json)?|[^/]*\.tfstate(\.backup)?|credentials(\.json)?|secrets?\.(ya?ml|json|env|toml))$/;
-const SECRET_NAME = '[A-Za-z0-9_.-]*(secret|token|passw(or)?d|api[_-]?key|credential|private[_-]?key)[A-Za-z0-9_.-]*';
-const QUOTED_SECRET = new RegExp(`(${SECRET_NAME}["']?\\s*[:=]\\s*)(["'])[^"']{4,}\\3`, 'gi');
+const SECRET_FILE = /(^|\/)(\.env(\.[^/]*)?|\.npmrc|\.netrc|\.pypirc|\.htpasswd|[^/]*\.tfvars(\.json)?|[^/]*\.tfstate(\.backup)?|credentials(\.json)?|secrets?\.(ya?ml|json|env|toml|xml))$/;
+const SECRET_NAME = '[A-Za-z0-9_.-]*(?:secret|token|passw(?:or)?d|passphrase|pwd|api[_-]?key|signing[_-]?key|cert[_-]?key|account[_-]?key|shared[_-]?access[_-]?key|credential|private[_-]?key)[A-Za-z0-9_.-]*';
+const QUOTED_SECRET = new RegExp(`(${SECRET_NAME}["']?\\s*[:=]\\s*)(["'])[^"']{4,}\\2`, 'gi');
+const XML_KEY_VALUE_SECRET = new RegExp(`(<[^>]*\\b(?:key|name)\\s*=\\s*(["'])${SECRET_NAME}\\2[^>]*\\bvalue\\s*=\\s*)(["'])[^"']{4,}\\3`, 'gi');
+const XML_VALUE_KEY_SECRET = new RegExp(`(<[^>]*\\bvalue\\s*=\\s*)(["'])[^"']{4,}\\2([^>]*\\b(?:key|name)\\s*=\\s*(["'])${SECRET_NAME}\\4)`, 'gi');
 const BARE_SECRET = new RegExp(`(${SECRET_NAME}\\s*[:=]\\s*)[^\\s"',;]{4,}`, 'gi');
-const CONFIG_FILE = /\.(env|ini|ya?ml|toml|properties|conf|cfg|sh|bash|zsh)$|(^|\/)Dockerfile[^/]*$/;
+const CONFIG_FILE = /\.(env|ini|ya?ml|toml|properties|conf|cfg|config|xml|json|sh|bash|zsh)$|(^|\/)Dockerfile[^/]*$/;
 const KEY_FILE = /(\.(pem|key|crt|cer|der|p12|pfx|jks|keystore|pub)|(^|\/)id_(rsa|dsa|ecdsa|ed25519))$/;
 
 const compiled = config.patterns.map((pattern) => ({ ...pattern, re: new RegExp(pattern.regex) }));
@@ -77,7 +79,11 @@ function excerpt(line, relative, options, matched) {
     // Only the term the fixed pattern matched: crypto vocabulary, not file content.
     return `[match] ${matched.trim().replace(LONG_TOKEN, '[redacted]').slice(0, MATCH_LENGTH)}`;
   }
-  let text = line.trim().replace(QUOTED_SECRET, '$1[redacted]');
+  let text = line
+    .trim()
+    .replace(QUOTED_SECRET, '$1[redacted]')
+    .replace(XML_KEY_VALUE_SECRET, '$1[redacted]')
+    .replace(XML_VALUE_KEY_SECRET, '$1[redacted]$3');
   if (CONFIG_FILE.test(relative)) text = text.replace(BARE_SECRET, '$1[redacted]');
   return text.replace(LONG_TOKEN, '[redacted]').slice(0, EXCERPT_LENGTH);
 }

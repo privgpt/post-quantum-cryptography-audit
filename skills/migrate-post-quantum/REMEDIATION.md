@@ -1,6 +1,6 @@
 # Remediation
 
-The audit finds and plans. Remediation carries the plan out: for every chosen work item that is a code or configuration change in a repository, an agent opens a pull request and stays with it until it is merged or closed. Everything that is irreversible or reaches outside the repository stays with a person.
+The audit finds and plans. Remediation carries the plan out: for every chosen work item that is a code or configuration change in a repository, an agent opens a pull request (draft and handed off after local tests pass by default, or ready for review / stayed with if `strategy.md` asks for it). Everything that is irreversible or reaches outside the repository stays with a person.
 
 ### The one decision
 
@@ -13,9 +13,9 @@ Which work items should I remediate?
 3. None for now
 ```
 
-"Code-fixable" means the work item's delivery is a pull request and no blocker in the plan still stands.
+"Code-fixable" means the work item's delivery is a pull request and no blocker in the plan still stands. If any of those items require dependency or runtime upgrades (especially major versions), ask whether to include those upgrades at this point when the human picks which items to remediate, rather than asking up front.
 
-If the strategy from the interview already answers this (for example "audit and open pull requests for everything code-fixable"), do not ask: carry on from the report into Phase 6. Record the decision in `run-metadata.json`:
+Always stop after the report for explicit human approval of which work items to remediate (unless `strategy.md` chose `audit_only`, in which case the run ends after the report). Record the decision in `run-metadata.json`:
 
 ```json
 "remediation": { "decision": "all_code_fixable", "work_items": ["WI-001", "WI-003", "WI-004"], "decided_by": "name or handle", "decided_at": "2026-12-10" }
@@ -30,8 +30,8 @@ That decision lets the agent open pull requests. It does not approve any change:
 **The agent does, for a chosen work item:**
 
 - Changes source code, tests, dependency versions and configuration files in a repository, on a new branch.
-- Opens a pull request, ready for review, not a draft.
-- Stays with it: gets CI green, fixes failures, answers and applies review comments, resolves conflicts and rebases, until the pull request is merged or closed.
+- Opens a pull request, as a draft by default, or ready for review if the user or `strategy.md` asked for it.
+- Opens the pull request after local tests pass and hands it off by default without further pushes or replies. If the user or `strategy.md` asked to stay with open pull requests, gets CI green, fixes failures, answers and applies review comments, resolves conflicts and rebases, until the pull request is merged or closed.
 - Writes the change request, runbook or vendor message for a person to carry out or send.
 
 **A person does, always. These become tracked tasks with an owner, never agent actions:**
@@ -95,8 +95,8 @@ For each item:
 4. **Make the algorithm configurable** where the code allows it, with a safe default, instead of replacing one hard-coded name with another.
 5. **Make the smallest change that completes the step.** One step of the transition per pull request: for example "accept ML-DSA and RSA signatures" is one change; "sign with ML-DSA" is the next.
 6. **Test.** Add or update tests that fail without the change: a round trip with the new algorithm, acceptance of the old one during the transition, rejection of algorithms that are not allowed. Run the repository's own tests and linters before pushing, and follow the repository's contribution rules (branch names, commit and title format, templates).
-7. **Open the pull request**, ready for review. The description states the work item ID, what changed, the transition order, how it was tested, how to roll back, and what a person must still do (key generation, deployment order, configuration in other systems).
-8. **Stay with the pull request until it is merged or closed.**
+7. **Open the pull request**, as a draft by default (or ready for review if `strategy.md` or the user requested it). The description states the work item ID, what changed, the transition order, how it was tested, how to roll back, and what a person must still do (key generation, deployment order, configuration in other systems).
+8. **Hand off or stay with the pull request**: by default, record in `remediation/<item-id>.md` that the pull request was handed off after local tests passed. If the user or `strategy.md` asked the agent to stay with open pull requests until merged or closed:
    - **CI.** Watch the checks. When one fails, read the log, fix the cause and push. If the failure has nothing to do with the change, re-run it once; if it fails again, say so in a comment with the evidence, and do not change unrelated code to hide it.
    - **Review comments.** Answer every comment. Apply the change, or reply with the reason you are not changing anything, then resolve the thread. A comment that needs a product or risk decision is named as such and left open for the reviewer.
    - **Conflicts.** When the base branch moves and the pull request conflicts or falls behind, rebase or merge the base in, as the repository prefers, and re-run the tests.
@@ -135,7 +135,7 @@ After changes are merged and deployed, or at the review date:
 
 1. Re-run the units that the work items touched, as a scoped run with the previous output directory as the prior run.
 2. For each record in the work item:
-   - The vulnerable use is gone, or replaced by a hybrid or post-quantum use that a fresh agent confirmed: set `remediation_status: remediated` with `remediation_evidence` naming the change and how it was verified, and add the new `hybrid` or `post_quantum` record. Use live observation to confirm what the running system now does, and label the evidence accordingly.
+   - The vulnerable use is gone, or replaced by a hybrid or post-quantum use that a fresh agent confirmed: set `remediation_status: remediated` with `remediation_evidence` naming the change and how it was verified, and add the new `hybrid` or `post_quantum` record. Use live observation (if enabled in `strategy.md`) to confirm what the running system now does, and label the evidence accordingly.
    - Only part of the transition is done (for example, both algorithms accepted, signer not yet switched): keep `in_progress`.
    - The change exists only on a branch or in a pull request: not remediated.
 3. Run both validators, re-export the CBOM, and update the reports.

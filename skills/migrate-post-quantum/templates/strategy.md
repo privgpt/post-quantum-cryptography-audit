@@ -1,50 +1,48 @@
 # Strategy: `<organization>`
 
-Written from the interview on `<date>` with `<who answered>`. The run follows this file. Anything left blank uses the default named in brackets.
+Written from the interview on `<date>` with `<who answered>` (or provided as a policy file). The run follows this file. Anything left blank uses the safe default named in brackets.
 
-## Scope
+## 1. Scope (Q1: What should I check?)
 
 | Area | In or out | What is in it | Notes |
 |---|---|---|---|
 | Product | `<in>` | | |
-| Build and release | `<in>` | | |
-| Cloud infrastructure | `<in>` | | |
-| Corporate systems | `<in>` | | |
-| Vendors | `<in>` | | |
+| Build and release | `<out>` | | |
+| Cloud infrastructure | `<out>` | | |
+| Corporate systems | `<out>` | | |
+| Vendors | `<out>` | | |
 
-[Default: everything the agent can reach.]
+[Default: `Product` (this repository's code, config, and dependencies) in scope; all other areas recorded `out_of_scope` unless selected in Q1 or named in a provided `strategy.md`.]
 
-## Data that must stay confidential for years
+## 2. Execution controls (Q2: I only read files by default. Should I also do any of these?)
+
+- Live observation: `<off | on | on except these systems>` [Default: off.]
+- Local builds and runs (area G): `<off (static only) | on>` [Default: off (static only).]
+- Read-only credentials and connectors the agent may use: `<names, never secrets>` [Default: whatever is already present in the environment when whole-company scope is selected.]
+
+## 3. Data lifetimes and deadlines (Q3: What data has to stay secret the longest, and do you have any deadlines?)
 
 | Data | Where it lives or travels | How long it must stay confidential |
 |---|---|---|
 | | | |
 
+- Compliance drivers or deadlines: `<Regulations, customer commitments or contract terms that set a date or a required algorithm, with the source. Or "none named".>`
+
 [Default: taken from documentation where it exists, otherwise recorded as unknown.]
 
-## Compliance and deadlines
+## 4. Remediation (Q4: What happens after the report?)
 
-`<Regulations, customer commitments or contract terms that set a date or a required algorithm, with the source. Or "none named".>`
+- Delivery: `<ask after the report | audit only>` [Default: ask after the report. The agent always stops after the report before opening any pull request.]
+- Dependency and runtime upgrades needed to reach a target: `<ask when picking fixes after the report>` [Not asked up front; confirmed when the user picks fixes.]
 
-## Access
+## Fixed defaults (not asked up front; state in the report; overridable here or in free text)
 
-- Read-only credentials and connectors the agent may use: `<names, never secrets>` [Default: whatever is already present in the environment.]
-- Live observation: `<on | off | off for these systems>` [Default: on.]
-
-## Vendors that matter most
-
-`<Names, and why: the data they hold or carry.>` [Default: ranked by the audit from what it finds.]
-
-## Remediation
-
-- Delivery: `<audit only | ask after the report | open pull requests for everything code-fixable without stopping>` [Default: ask after the report.]
-- Repository conventions the pull requests must follow: `<reviewers, branch naming, anything not in the repository's own contribution guide>`
-- Tracker for human tasks: `<name, or "list them in the plan only">` [Default: the plan only.]
-
-## Risk tolerance
-
-- Threat profile: `<accelerated | harvest-first>` [Default: accelerated.]
-- Hybrid or pure post-quantum where both are possible: `<hybrid first | pure where supported>` [Default: hybrid first.]
-- Dependency and runtime upgrades needed to reach a target: `<fine | ask first for major versions>` [Default: fine, one upgrade per pull request.]
-- Audit path: `<work list | thorough: quick, standard or deep>` [Default: work list, about 35 minutes per codebase. Thorough reads more and costs more.]
-- Ranking: `<default | smaller_keys_first>` [Default: default. "Smaller keys first" only breaks ties inside a severity band.]
+- Threat profile: `accelerated`
+- Ranking: `default` (`smaller_keys_first` only breaks ties inside a severity band)
+- Hybrid or pure post-quantum where both are possible: `hybrid first`
+- Audit path: `work list` (about 35 minutes per codebase; `thorough: quick, standard or deep` only if explicitly requested in the prompt or here)
+- Vendors that matter most: `ranked by the audit from what it finds` (agent lists vendors found and drafts questionnaires)
+- Pull request mode: `draft`
+- Pull request follow-up: `open and hand off`
+- Repository conventions the pull requests must follow: `<follow the repository's own contribution guide, or list reviewers/branch naming here>`
+- Tracker for human tasks: `list them in the plan only`

@@ -14,9 +14,9 @@ The output of this skill describes where your organization's cryptography is wea
 
 - It does not read, print or store private keys, passwords or tokens.
 - It does not change anything during an audit.
-- It looks at running systems by default, but read-only and inside fixed limits: no load, no scanning of address ranges, no authentication attempts, only systems the organization owns or uses. You can turn this off.
-- It does not contact vendors, beyond one ordinary TLS handshake with a public endpoint the organization already uses.
-- It opens pull requests and keeps them green, but it does not merge them or push to protected branches.
+- Live observation and local builds and runs (area G) are off by default. When explicitly enabled in the setup interview or `strategy.md`, live observation is read-only and inside fixed limits: no load, no scanning of address ranges, no authentication attempts, only systems the organization owns or uses.
+- It does not contact vendors, beyond one ordinary TLS handshake with a public endpoint the organization already uses (when live observation is enabled).
+- It opens draft pull requests and hands them off after local tests pass by default (or ready for review / stays with them if `strategy.md` asks), only after explicit human approval of the chosen work items, and it never merges them or pushes to protected branches.
 - It does not rotate, delete or disable keys or certificates, or change production configuration. Those steps are handed to a person.
 
 An agent is not a guarantee. The read-only limit is an instruction to the agent, so enforce it yourself: run the skill with credentials that are read-only, protect your default branches, and review every remediation pull request as you would any other.

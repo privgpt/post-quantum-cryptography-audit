@@ -1,6 +1,6 @@
 # Remediation plan: `<system or organization>`
 
-**Confidential. Proposed, not started.** Nothing in this plan has been done. You choose once which items to remediate. For each chosen item that is a code or configuration change, the agent opens a pull request and stays with it until it is merged or closed; merging it is your approval of that change. Everything else is a task for a person.
+**Confidential. Proposed, not started.** Nothing in this plan has been done. You choose once which items to remediate. For each chosen item that is a code or configuration change, the agent opens a draft pull request and hands it off after local tests pass (or ready for review / stays until merged or closed if `strategy.md` asks for it); merging it is your approval of that change. Everything else is a task for a person.
 
 Based on run `<run_id>`, `<date>`. Threat profile: `<accelerated | harvest-first>`.
 

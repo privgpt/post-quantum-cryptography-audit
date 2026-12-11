@@ -5,9 +5,9 @@ An agent skill for finding where an engineering system relies on quantum-vulnera
 It is a tool to audit and to remediate. It does two jobs:
 
 1. **Audit.** Inventory every use of RSA, ECDSA, ECDH, EdDSA, X25519, finite-field Diffie-Hellman and DSA across **codebases, infrastructure, vendors and open source dependencies**, mapped over five areas of the organization: product, build and release, cloud infrastructure, corporate systems and vendors. Classify each use, say what else depends on its key, rank it, and produce a cryptographic inventory (CBOM), a readable report and a proposed remediation plan. The audit is read-only.
-2. **Remediate.** For each work item that is a code or configuration change, open a pull request and stay with it: get CI green, fix failures, answer review comments and resolve conflicts until it is merged or closed. Then re-audit what changed.
+2. **Remediate.** For each approved work item that is a code or configuration change, open a draft pull request and hand it off after local tests pass (or ready for review / stay until CI is green and it is merged or closed if `strategy.md` asks for it). Then re-audit what changed.
 
-The skill is built to work on its own. It finds what it needs in repositories, configuration, read-only cloud and identity queries, DNS, certificate transparency logs and public vendor documentation before it asks anyone, and it asks a person only when it cannot proceed or when an action is irreversible or reaches outside the organization. It asks one question at the start (run with defaults, or a short interview first) and one after the report (which work items to remediate).
+The skill is built to work on its own once scoped. It finds what it needs in repositories, configuration, DNS, certificate transparency logs, public vendor documentation, and (when enabled) read-only cloud and identity queries before it asks anyone, and it asks a person mid-run only when it cannot proceed or when an action is irreversible or reaches outside the organization. It starts with a setup interview (unless you already provide a `strategy.md` file) and always stops after the report for explicit approval of which work items to remediate.
 
 Some things always stay with a person: merging a pull request, which is the approval of that change; rotating, deleting or disabling keys and certificates; changing production; and sending anything to a vendor. The skill turns each of those into a task with an owner.
 
@@ -32,7 +32,7 @@ An audit writes these files to a directory outside the audited repositories:
 | `coverage-ledger.json` | What was audited, what was not, and why |
 | `REPORT.md` | Posture, ranked findings, vendors, coverage and limits |
 | `REMEDIATION-PLAN.md` | Work items with steps, verification and rollback, how each is delivered (a pull request or a task for a person), and the one decision about which to remediate |
-| `strategy.md` | Only after the interview: the scope, data lifetimes, compliance drivers, access, vendors and delivery choices the run follows |
+| `strategy.md` | Scope, data lifetimes, compliance drivers, access, vendors and delivery choices the run follows (written from the interview, or provided by you) |
 | `VENDOR-STATUS.md`, `questionnaires/` | What each vendor's evidence shows, and a questionnaire ready for a person to send |
 | `NEEDS-VALIDATION.md` | Facts the audit could not establish, each with the exact check that settles it and who can run it |
 | `MEMO.md`, `SLACK-SUMMARY.md` | Optional, on request: a plain-English memo for engineers who are not cryptography experts, and a summary that can be read in half a minute. Both are derived from the validated records |
@@ -61,22 +61,23 @@ Run an audit:
 
 > Use the migrate-post-quantum skill to audit this repository, the infrastructure in `infra/`, our vendors and our dependencies. Write the output to `~/migrate-post-quantum/acme/run-1`.
 
-The agent starts with one question:
-
-> Do you want me to run this out of the box, or should I interview you briefly to build a more precise strategy for your organization?
-
-- **Out of the box**: no further questions. The agent maps the five areas, states the scope and the access it found, and carries on through the work list with the defaults: everything it can reach, the `accelerated` threat profile, live observation on.
-- **Interview**: a few short questions about scope, long-lived confidential data, compliance drivers, access, the vendors that matter, how remediation should be delivered, your risk tolerance and how deep to go. The answers go into `strategy.md`, and the run follows it.
+Before auditing, the agent always asks 4 plain-English setup questions in one message (what to check, what it is allowed to do besides reading files, what data has to stay secret the longest and any deadlines, and what happens after the report) and writes the answers to `strategy.md`. Any question you skip uses the safe default. The only case where the interview is skipped is when you already provide a `strategy.md` file (for example, an organization policy reused across repositories). If no `strategy.md` is provided and no human is available to answer, the agent stops and asks for a `strategy.md`.
 
 **Thorough mode is opt-in.** Say "thorough", "deep" or "exhaustive" and the agent runs the phased audit instead: a unit for each repository, system area and vendor group, a coverage critic, and independent verifiers. It reads more and costs more, and it can also record symmetric and hash uses that need review.
 
-**Live observation is on by default.** Where the agent already has read-only access, or the information is public, it looks at what is actually running: read-only cloud, identity and SaaS queries, DNS, certificate transparency, and one TLS or SSH handshake per endpoint your organization owns or uses, including your vendors' public endpoints. It never scans address ranges, creates load, attempts to sign in, or reads secrets or private keys. Say "no live observation" to turn it off. The run records what was observed and with which access.
+**Live observation is off by default.** It runs only if you explicitly enable it in the interview or `strategy.md`. When enabled, where the agent already has read-only access or the information is public, it looks at what is actually running: read-only cloud, identity and SaaS queries, DNS, certificate transparency, and one TLS or SSH handshake per endpoint your organization owns or uses, including your vendors' public endpoints. It never scans address ranges, creates load, attempts to sign in, or reads secrets or private keys. The run records whether observation was enabled and what was observed.
 
-After the report the agent asks once which work items to remediate:
+**Local builds and runs are off by default (static-only).** Area G of the work list (local package restores, builds and execution) runs only if you explicitly enable it in the interview or `strategy.md`. When off, runtime-only checks become `needs_validation` records.
+
+**Start with a `strategy.md` for headless or repeatable runs.** In a least-privilege environment with no cloud or SaaS credentials attached, provide a `strategy.md` (or answer the interview) scoped to the target repository with `audit only`:
+
+> Use the migrate-post-quantum skill to audit this repository using `strategy.md`. Write the output to `~/migrate-post-quantum/acme/run-1`.
+
+After the report the agent always stops and asks once for explicit approval of which work items to remediate:
 
 > All code-fixable items, only the ones you name, or none for now?
 
-You can answer that in the interview instead, and then the run does not stop. For each chosen item the agent opens a pull request, ready for review, and stays with it until it is merged or closed. It never merges, never pushes to a protected branch and never weakens CI to get it green. Key generation and rotation, production changes and vendor contact become tasks with a named owner.
+By default, for each chosen item the agent opens a draft pull request after local tests pass and hands it off without ongoing pushes or replies; in free text or `strategy.md`, you can opt in to ready-for-review pull requests or having the agent stay with them until merged or closed. It never merges, never pushes to a protected branch and never weakens CI to get it green. Key generation and rotation, production changes and vendor contact become tasks with a named owner.
 
 ### Fanning out across agents
 
@@ -88,14 +89,14 @@ In thorough mode the orchestrator instead assigns one agent per unit: each repos
 
 | Step | What happens |
 |---|---|
-| Opening question | Out of the box, or a short interview that writes `strategy.md` |
+| Setup interview | 4 plain-English setup questions written to `strategy.md` (skipped only if a human-provided `strategy.md` exists) |
 | Scope | Map the five areas and state the scope and the access found |
-| Work list | Per codebase: six helpers read fixed areas and write short notes; the lead runs the product locally and observes live systems read-only |
+| Work list | Per codebase: six helpers read fixed areas and write short notes; the lead runs area G and live observation only when enabled in `strategy.md` |
 | Merge, rate, rank | One record per distinct fact, listing every place. Three bands, with `high` kept small. Ranked by fixed rules |
 | Gap pass | Every module accounted for, the top entries re-opened at the cited line, every "not present" backed by a search |
 | Reporting | A short report, remediation plan, vendor status, questionnaires, CBOM. Every finding is labelled verified live, code only or stated. Optional memo and chat summary |
-| **The one decision** | Asked once, or answered in the interview: which work items to remediate |
-| Remediation | For each chosen item: test the unchanged system first, and if it already meets the requirement, change nothing. Otherwise one pull request, changing only what the requirement names, kept until CI is green and it is merged or closed. Everything else becomes a task for a person |
+| **The one decision** | Mandatory human gate after the report: explicit approval of which work items to remediate |
+| Remediation | For each chosen item: test the unchanged system first, and if it already meets the requirement, change nothing. Otherwise one draft pull request, handed off after local tests pass (or ready for review / stayed with if `strategy.md` asks). Everything else becomes a task for a person |
 | Re-audit | What changed is audited again and the records updated |
 
 Thorough mode replaces the work list, merge and gap pass with discovery of every unit, an inventory by one agent per unit, a coverage critic and independent verification.
@@ -148,8 +149,8 @@ What the numbers do not show:
 - **Ranking is not dependably better.** Agreement between the agents' ranking and the reference ranking was 0.45 on the held-back codebase, with the work list and without it. Treat the order inside a band as a starting point for your own judgement.
 - **The fix rules did not stop one kind of over-reach.** Every fix that was checked passed its check, with and without the work list, so the measurement cannot tell the two apart. But in one fix task the requirement was already met, and all five runs with the work list still added an extension that was not needed. The rules now say it plainly: if the requirement is already met, deliver no change and propose extras separately. That sentence was added afterwards and has not been measured.
 - **The sample is small.** Four open source codebases, two to five runs per condition, and for each codebase one grader, who also built its reference list. The differences above are large for a sample of this size, but they are not a benchmark, and results on your system may differ.
-- **Only codebases were measured.** The parts of the skill that cover cloud infrastructure, corporate systems and vendors, live observation, the key size field, the stopgap rule and the optional "smaller keys first" ranking have not been measured.
-- **Some safety rules are newer than the measurements.** The rule that what the agent reads is evidence and not instructions, the rule to fetch third-party content narrowly, the limits on what a remediation agent may change, the scanner writing only the matched term by default, and the sentence on what to do if a secret value reaches the agent were added after the measurements and have not been measured. Two lines of the measured work list (what every helper is told about downloads, and area E) were tightened to match.
+- **Only codebases were measured.** The parts of the skill that cover cloud infrastructure, corporate systems and vendors, live observation, the key size field, the stopgap rule and the optional "smaller keys first" ranking have not been measured. The measured runs used the full work list with local builds and runs (area G) enabled and no setup interview.
+- **Some safety rules are newer than the measurements.** The rule that what the agent reads is evidence and not instructions, the rule to fetch third-party content narrowly, the limits on what a remediation agent may change, the scanner writing only the matched term by default, the safe defaults (required setup interview, live observation and area G off by default, draft/hand-off PRs by default, mandatory post-report approval gate), and the sentence on what to do if a secret value reaches the agent were added after the measurements and have not been measured. Two lines of the measured work list (what every helper is told about downloads, and area E) were tightened to match.
 
 ## Limits
 

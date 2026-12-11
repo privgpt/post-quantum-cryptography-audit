@@ -1,6 +1,6 @@
 # Remediation plan: `parcel-api`
 
-**Confidential. Proposed, not started.** Nothing in this plan has been done. You choose once which items to remediate. For each chosen item that is a code or configuration change, the agent opens a pull request and stays with it until it is merged or closed; merging it is your approval of that change. Everything else is a task for a person.
+**Confidential. Proposed, not started.** Nothing in this plan has been done. You choose once which items to remediate. For each chosen item that is a code or configuration change, the agent opens a draft pull request and hands it off after local tests pass (or ready for review / stays until merged or closed if `strategy.md` asks for it); merging it is your approval of that change. Everything else is a task for a person.
 
 > Example output for the made-up service in [`../sample-target`](../sample-target).
 
@@ -139,7 +139,7 @@ The host key matters because the bastion is the one path to every host, but ther
 
 ## Decision
 
-One answer covers the table: all code-fixable items, a list of IDs, or none. Items not chosen are not started. This run was started out of the box, so the question is asked once, after the report, and is still open.
+One answer covers the table: all code-fixable items, a list of IDs, or none. Items not chosen are not started. The agent always stops after the report for this approval.
 
 | ID | Delivery | Code-fixable now | Decision (remediate / defer / reject) | Decided by | Date |
 |---|---|---|---|---|---|

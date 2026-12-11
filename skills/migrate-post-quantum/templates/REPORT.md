@@ -11,8 +11,8 @@ Produced with the `migrate-post-quantum` skill. Run `<run_id>`, `<date>`. Run st
 | Scope | `<repositories, system areas, vendor groups, ecosystems>` |
 | Path | `<work list | thorough: quick, standard or deep>` `<state here if this is a partial pass, and what it left out>` |
 | Threat profile | `<accelerated | harvest-first>` `<one sentence on what that means for the ranking>` `<"Smaller keys first" if that ranking option is on>` |
-| Start | `<out of the box | interview: strategy.md>` |
-| Live observation | `<on: what was observed, with which access | turned off by whom, for what>` |
+| Start | `<interview: strategy.md | strategy_file: strategy.md>` |
+| Live observation | `<off (default) | turned off by <who> | on: what was observed, with which access>` |
 | Assumptions | `<the choices the run made without asking, or "none">` |
 | Verification | `<gap pass by the lead | independent verifiers | self-review by the agent that wrote the records>` |
 | Access | `<what could be seen: repositories, connectors, web search; which areas were documents only>` |
@@ -139,6 +139,6 @@ Nothing has been changed. `REMEDIATION-PLAN.md` proposes `<n>` work items, `<n>`
 
 `<Either the one question: "Which should I remediate: all code-fixable items (<IDs>), only some (name the IDs), or none?" Or, when the strategy decided it: "The strategy says to open pull requests for all code-fixable items; that starts now.">`
 
-For each chosen item that is a code or configuration change, I open a pull request and stay with it until it is merged or closed. Merging it is your approval of that change. Key and certificate operations, production changes and vendor contact stay with a person.
+For each chosen item that is a code or configuration change, I open a draft pull request and hand it off after local tests pass (or ready for review / stay until merged or closed if `strategy.md` asked for it). Merging it is your approval of that change. Key and certificate operations, production changes and vendor contact stay with a person.
 
 A plain-English memo and a short chat summary of this report can be written on request.

@@ -149,6 +149,57 @@ test('by default reports only the matched term, never the rest of the line', () 
   assert.equal(result.options.lineExcerpts, false);
 });
 
+test('redacts passwords, .NET XML appSettings and connection strings when --line-excerpts is enabled', () => {
+  const root = tree({
+    'Web.config': [
+      '<configuration>',
+      '  <appSettings>',
+      '    <add key="SamlSigningPassword" value="example-saml-1" />',
+      '    <add key="SamlCertKey" value="example-cert-2" />',
+      '    <add key="RsaKeyPassword" value="example-xml-3" />',
+      '    <add value="example-rev-4" key="RsaReversePassword" />',
+      '  </appSettings>',
+      '  <connectionStrings>',
+      '    <add name="Db" connectionString="Server=db;User Id=sa;Password=example-conn-5;SslProtocol=TLSv1.2;" />',
+      '    <add name="AltDb" connectionString="Server=db;Pwd=example-pwd-6;Certificate=X509;" />',
+      '  </connectionStrings>',
+      '</configuration>',
+      '',
+    ].join('\n'),
+    'appsettings.json': [
+      '{',
+      '  "JwtInline": { "alg": "RS256", "signingKey": "example-sign-7", "secret": "example-sec-8" },',
+      '  "TlsDb": "Server=db;Password=example-json-9;MinVersion=TLSv1.2;",',
+      '  "RsaConfig": { "algorithm": "RSA", "passphrase": "example-phrase-10", "password": "example-or-tail11" },',
+      '  "TlsPwd": { "minVersion": "TLSv1.2", "password": "example-plain-12" }',
+      '}',
+      '',
+    ].join('\n'),
+  });
+  for (const result of [scan(root), scan(root, { lineExcerpts: true })]) {
+    const json = JSON.stringify(result.candidates);
+    const placeholders = [
+      'example-saml-1',
+      'example-cert-2',
+      'example-xml-3',
+      'example-rev-4',
+      'example-conn-5',
+      'example-pwd-6',
+      'example-sign-7',
+      'example-sec-8',
+      'example-json-9',
+      'example-phrase-10',
+      'example-or-tail11',
+      'tail11',
+      'example-plain-12',
+    ];
+    for (const value of placeholders) assert.ok(!json.includes(value), `leaked ${value}`);
+  }
+  const excerpts = scan(root, { lineExcerpts: true }).candidates;
+  assert.ok(excerpts.some((c) => c.file === 'Web.config' && c.text.includes('TLSv1.2') && c.text.includes('[redacted]')));
+  assert.ok(excerpts.some((c) => c.file === 'appsettings.json' && c.text.includes('RS256') && c.text.includes('[redacted]')));
+});
+
 test('points at release steps and network clients, which carry no algorithm name', () => {
   const root = tree({
     '.github/workflows/release.yml': 'permissions:\n  id-token: write\nsteps:\n  - uses: pypa/gh-action-pypi-publish@release/v1\n',

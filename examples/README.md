@@ -24,8 +24,8 @@ Things worth noticing in the sample:
 - Every confirmed record carries its key size, or says that the repository does not show it.
 - The export work item does not prescribe a combination of algorithms of its own design, and changes nothing the partner reads until the partner can read the new form.
 - Each work item states a requirement that can be tested, and starts by testing the unchanged system against it.
-- The run was started out of the box: `run-metadata.json` records the start, the access that was found, what live observation looked at, and the assumptions the run made without asking.
-- Every finding is labelled "Code only". Live observation was on, but the made-up endpoint names do not resolve, so nothing was observed live and the report never says what the running systems do.
+- The run started from a setup interview: `run-metadata.json` records the start, the access that was found, what live observation looked at, and the assumptions the run made.
+- Every finding is labelled "Code only". Live observation was enabled in `strategy.md`, but the made-up endpoint names do not resolve, so nothing was observed live and the report never says what the running systems do.
 - The remediation plan says how each work item is delivered (a pull request or a task for a person) and which steps can start now, and ends with the one decision that is still open.
 - The ledger has a unit for each of the five areas. Build and release and corporate systems are `out_of_scope`, with the reason and who could check, so the gap is visible.
 - The bastion host key has a blast radius of several systems, and the report names what falls next. It stays medium, because the reach is not organization-wide.

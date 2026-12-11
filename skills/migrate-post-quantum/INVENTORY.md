@@ -15,7 +15,7 @@ Every unit agent receives, in this order:
 1. The role: "You are auditing one unit of a larger cryptographic inventory. Find every use of public-key cryptography in your unit, classify each one, and return exactly one unit result file. You change nothing."
 2. `scope-map.md`, verbatim.
 3. The unit's ledger entry.
-4. The safety rules from [SKILL.md](SKILL.md#safety-rules), verbatim, the read-only access the agent has, and whether live observation was turned off.
+4. The safety rules from [SKILL.md](SKILL.md#safety-rules), verbatim, the read-only access the agent has, and whether live observation is enabled or off (default).
 5. [ALGORITHMS.md](ALGORITHMS.md), verbatim.
 6. The selected companion files, verbatim.
 7. The method and the result contract below, verbatim.
@@ -113,10 +113,10 @@ Every unit agent receives, in this order:
    no unit, list it under "uncovered" with where you saw it. Do not audit it.
 
 10. NEVER read, print or store private keys or secret values. Never change
-   anything. Never contact a vendor. Live observation is on unless your brief
-   says it is off: stay inside its hard limits (read-only, one handshake per
-   endpoint, no scanning, no sign-in attempts, only systems the organization
-   owns or uses) and record the exact command and date as evidence.
+   anything. Never contact a vendor. Live observation is off by default; run it
+   only if your brief enables it, stay inside its hard limits (read-only, one
+   handshake per endpoint, no scanning, no sign-in attempts, only systems the
+   organization owns or uses) and record the exact command and date as evidence.
 
 Fingerprint: <kind>:<scope-name>:<function-or-protocol>:<algorithm>:<locator>
 using only letters, digits and . _ : / @ + -. Kinds are repo, system, vendor,
@@ -229,7 +229,7 @@ Per verdict:
 
 Evidence kinds: `source` (repository-relative path and line), `config` (path or resource identifier), `observation` (what a read-only command showed, with `method` holding the exact command, `observed_at`, and `live`), `document` (a public URL and retrieval date), `internal_document` (an internal runbook, wiki page, architecture document or ticket: its title or location in `ref`, and the date you read it), `attestation` (who answered and when).
 
-`observation` covers two cases, told apart by `live`. A command against a running system (a handshake, a cloud describe call, a DNS query, a read through a tool connector) has `"live": true`; it is allowed unless the run turned live observation off, and it stays inside the hard limits in [SKILL.md](SKILL.md#safety-rules). A read-only command against material you were already given, such as `git cat-file -p <tag>` to see a signature header, has `"live": false` and needs none; put the object or resource it read in `ref`. Never run a command that fetches from a remote, contacts a key server or invokes a signing key.
+`observation` covers two cases, told apart by `live`. A command against a running system (a handshake, a cloud describe call, a DNS query, a read through a tool connector) has `"live": true`; it is allowed only when the run enabled live observation, and it stays inside the hard limits in [SKILL.md](SKILL.md#safety-rules). A read-only command against material you were already given, such as `git cat-file -p <tag>` to see a signature header, has `"live": false` and needs none; put the object or resource it read in `ref`. Never run a command that fetches from a remote, contacts a key server or invokes a signing key.
 
 The `evidence_level` follows from the evidence, and the validator checks it:
 

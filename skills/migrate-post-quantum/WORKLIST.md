@@ -10,7 +10,7 @@ The text from "Timetable" to "Fix step" is the wording that was measured (see th
 
 - **One pass per repository.** Each repository in scope gets its own lead and six helpers. With one session and no way to delegate, the lead works through areas A to F in order and then G, and says so in coverage.
 - **Areas outside a repository** (cloud infrastructure, corporate systems, vendors) come from the scope map in [DISCOVERY.md](DISCOVERY.md#step-1-map-the-five-areas-and-state-the-scope). Give each area in scope one more helper, with the matching guide ([INFRASTRUCTURE.md](INFRASTRUCTURE.md), [CORPORATE-SYSTEMS.md](CORPORATE-SYSTEMS.md), [VENDORS.md](VENDORS.md)) and the same instructions. Its observations go through the same merge, rating and ranking.
-- **Running the product** in area G means a local copy started for the audit. It is separate from the read-only observation of the organization's running systems, which follows the limits in [SKILL.md](SKILL.md#safety-rules).
+- **Running the product** in area G means a local copy started for the audit. It is separate from the read-only observation of the organization's running systems, which follows the limits in [SKILL.md](SKILL.md#safety-rules). Both local builds and runs (area G) and live observation are off by default; they run only when enabled in `strategy.md`. When area G is off (static-only, the default), the lead skips area G and records runtime-only checks as `needs_validation`.
 - **Output.** Helpers write notes, not records. The lead writes one record per entry to `findings.json` and one unit per repository and per area to `coverage-ledger.json`, in the format of [VALIDATION-AND-REPORTING.md](INVENTORY.md#record-shape), then runs the validators and writes the reports. The "Additions" section says which field holds what.
 
 ## Timetable
@@ -126,7 +126,7 @@ These tie the list to the skill's files and add three small things. None of this
 | Who pins the key | `blast_radius` |
 | Band and reason | `severity.level`, `severity.rationale` |
 | Post-quantum or hybrid option | `migration` |
-| Verified: a helper read it at the pinned version | `verdict: "confirmed"`, `found_by` the helper; `verified_by` the lead when the gap pass opened the cited line |
+| Verified: a helper read it at the pinned version | `verdict: "confirmed"`, `found_by` the finder; `verified_by` the lead only when a different agent re-opened the cited line (omit in single-session runs where the lead found it) |
 | Unverified | `verdict: "needs_validation"` with `blockers`, a `validation_plan` and `provisional_band`, the band it would take |
 | A hybrid or post-quantum use already in place | A `confirmed` record at `informational` |
 | Excluded | No record. One line in the report's coverage section with the reason |

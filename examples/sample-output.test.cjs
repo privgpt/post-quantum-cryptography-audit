@@ -97,8 +97,8 @@ test('the memo and the chat summary carry no raw research and no dashes', () => 
 
 test('the sample run metadata records the start, live observation and the remediation decision', () => {
   const meta = read('run-metadata.json');
-  assert.ok(['out_of_the_box', 'interview'].includes(meta.start));
-  if (meta.start === 'interview') assert.equal(typeof meta.strategy, 'string');
+  assert.ok(['interview', 'strategy_file'].includes(meta.start));
+  if (meta.start === 'interview' || meta.start === 'strategy_file') assert.equal(typeof meta.strategy, 'string');
   assert.equal(typeof meta.live_observation.enabled, 'boolean');
   if (meta.live_observation.enabled) {
     assert.ok(meta.live_observation.access.length > 0, 'live observation is on but no access is recorded');

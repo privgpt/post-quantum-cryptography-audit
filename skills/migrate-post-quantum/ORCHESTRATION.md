@@ -10,10 +10,10 @@ Use this file when the audit is too large for one session: many repositories, se
 
 | Role | Does | Writes |
 |---|---|---|
-| **Orchestrator** (the parent) | The opening question, Phase 1, assignment, merging, verification dispatch, Phases 4 and 5, the one remediation decision | `run-metadata.json`, `scope-map.md`, `coverage-ledger.json`, `findings.json`, `cbom.json`, the reports |
+| **Orchestrator** (the parent) | Setup interview (or reading provided `strategy.md`), Phase 1, assignment, merging, verification dispatch, Phases 4 and 5, the mandatory remediation approval gate | `run-metadata.json`, `scope-map.md`, `coverage-ledger.json`, `findings.json`, `cbom.json`, the reports |
 | **Unit agent** | Phase 2 for its unit | Only `units/<unit-dir>/` |
 | **Verifier** | Phase 3 for the records it is given | Only `verification/<verifier-id>.json` |
-| **Remediation agent** | Phase 6 for one chosen work item: opens the pull request and owns it until it is merged or closed | A branch and a pull request in one repository, and `remediation/<item-id>.md` |
+| **Remediation agent** | Phase 6 for one chosen work item: opens the pull request (draft and handed off after local tests pass by default, or stays with it if `strategy.md` asks) | A branch and a pull request in one repository, and `remediation/<item-id>.md` |
 
 One writer per file. Agents never edit the ledger, `findings.json`, another agent's directory, or anything in the audited systems.
 
@@ -43,7 +43,7 @@ Small organizations can combine: one agent for all repositories under a few thou
 
 ## Procedure
 
-1. **Orchestrator: discovery.** Ask the one opening question unless it is already answered. Map the five areas, state the scope and your access, and carry on without waiting. Run the rest of Phase 1, validate the ledger and post the unit list.
+1. **Orchestrator: discovery.** Run the setup interview (or read a human-provided `strategy.md`; stop if neither is available). Map the five areas, state the scope and your access, run the rest of Phase 1, validate the ledger and post the unit list.
 2. **Orchestrator: scan shared trees once.** When several units read the same tree (a repository, the systems its deployment files describe, its dependency manifests), run `scan-crypto.cjs` once, save the result in the output directory, and name that file in each of those units' briefs. Each unit reads only the candidates that belong to it.
 3. **Orchestrator: assign.** For each unit, choose an agent ID (`agent-repo-billing-api`), set the unit to `in_progress` with that ID, create `units/<unit-dir>/`, and start the agent with a brief built from [templates/unit-brief.md](templates/unit-brief.md). The brief embeds everything the agent needs; do not assume it can see this conversation.
 4. **Unit agents: inventory.** Each follows the method in [INVENTORY.md](INVENTORY.md), writes `unit-result.json`, validates it with `validate-findings.cjs --unit`, and reports back one line: the path, the disposition, and the counts.
@@ -58,8 +58,8 @@ Small organizations can combine: one agent for all repositories under a few thou
 6. **Orchestrator: coverage critic and further waves.** As in [INVENTORY.md](INVENTORY.md#merging-and-the-coverage-critic). New units from `uncovered.json` and the critic get new agents.
 7. **Orchestrator: verification.** Start fresh verifiers as in [VALIDATION-AND-REPORTING.md](VALIDATION-AND-REPORTING.md). A verifier must not be an agent that worked on the unit it verifies.
 8. **Orchestrator: consolidate and report.** Phases 4 and 5.
-9. **The one decision.** The orchestrator presents the plan and asks once which work items to remediate. If the strategy decided it up front, it does not stop.
-10. **Remediation fan-out.** For each chosen work item, one remediation agent per pull request, following [REMEDIATION.md](REMEDIATION.md). That agent owns its pull request to the end: CI, review comments, conflicts and rebases, until it is merged or closed. Work a person must do becomes a tracked task with an owner. The orchestrator tracks status in `findings.json` and re-runs the affected units afterwards.
+9. **The one decision.** The orchestrator presents the plan and always stops for explicit human approval of which work items to remediate (unless `strategy.md` set `audit_only`).
+10. **Remediation fan-out.** For each chosen work item, one remediation agent per pull request, following [REMEDIATION.md](REMEDIATION.md). By default it opens a draft pull request after local tests pass and hands it off (or stays with it until merged or closed if `strategy.md` asks). Work a person must do becomes a tracked task with an owner. The orchestrator tracks status in `findings.json` and re-runs the affected units afterwards.
 
 ## Why results merge cleanly
 

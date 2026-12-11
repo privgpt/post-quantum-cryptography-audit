@@ -19,7 +19,7 @@ You are auditing one unit of a larger cryptographic inventory, using the `migrat
 - Skill directory: `<skill-dir>`
 - Candidates already scanned for this tree: `<path of the shared candidates file, or "none: run the scanner yourself">`
 - Your directory, the only place you write: `<output-dir>/units/<unit-dir>/`
-- Live observation: `<on, read-only, inside the safety rules | turned off by <who> | turned off for <which systems>>`
+- Live observation: `<off (default) | turned off by <who> | on, read-only, inside the safety rules (except <systems>)>`
 - Read-only access for this unit: `<connectors, roles or profiles by name, public DNS, certificate transparency, public web search, or "none: documents only">`
 - Questions: do not ask the human anything. Find it, or record it as needs_validation, unresolved or uncovered.
 - Profile: `<quick | standard | deep>`
