@@ -1,5 +1,5 @@
 {
-  "name": "migrate-post-quantum",
+  "name": "post-quantum-cryptography-audit",
   "version": "0.1.0",
   "private": true,
   "description": "Agent skill to audit a system for quantum-vulnerable cryptography and migrate it to post-quantum standards",
@@ -8,6 +8,15 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "typecheck": "tsc --noEmit",
+    "check:cbom": "node scripts/check-cbom.cjs",
+    "benchmark": "node benchmarks/evaluate.cjs examples/sample-output"
+  },
+  "devDependencies": {
+    "@types/node": "18.19.130",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "typescript": "5.9.3"
   }
 }

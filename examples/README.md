@@ -7,7 +7,7 @@ The sample output shows a run on the thorough path, with four unit agents and on
 
 | File | Written by |
 |---|---|
-| `run-metadata.json`, `scope-map.md`, `coverage-ledger.json` | The parent, in Phase 1 |
+| `strategy.md`, `run-config.json`, `run-metadata.json`, `scope-map.md`, `coverage-ledger.json` | The parent, in Phase 1 |
 | `units/<unit>/unit-result.json` | One unit agent each, in Phase 2 |
 | `verification/verifier-1.json` | A verifier, in Phase 3 |
 | `findings.json`, `uncovered.json`, `missed.json`, `cbom.json` | The parent, with `merge-findings.cjs`, `apply-verification.cjs`, `apply-threat-profile.cjs` and `export-cbom.cjs`, in Phases 2 to 4 |
@@ -33,4 +33,4 @@ Things worth noticing in the sample:
 - The memo and the chat summary carry no fingerprints or file paths, name two top risks instead of five findings, and say that nothing was checked live.
 - The SSH host key is listed as waiting, not as work, because the software has no post-quantum option yet.
 
-`sample-output.test.cjs` keeps the sample honest: it runs the validators over it and checks that every evidence reference points at a real line in `sample-target`.
+`sample-output.test.cjs` keeps the sample honest: it replays the CLI workflow, compares the consolidated records and CBOM, and checks that every evidence reference points at a real line in `sample-target`.

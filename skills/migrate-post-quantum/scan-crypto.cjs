@@ -18,7 +18,7 @@
  *
  * By default a candidate's text is only the cryptographic term that matched
  * (for example "RS256" or "jsonwebtoken"), never the rest of the source line,
- * so no value from the scanned file reaches the output. --no-excerpts omits
+ * to limit how much source text reaches the output. --no-excerpts omits
  * even that. --line-excerpts is an opt-in for trees the user has said hold no
  * secrets: it adds the matched line, with long tokens and values assigned to
  * secret-looking names redacted. That redaction is best effort.
@@ -26,7 +26,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { parseArgs } = require('./pqm-lib.cjs');
+const { parseArgs, runCli, encodeJson, writeJson } = require('./pqm-lib.cjs');
 
 const config = require('./crypto-patterns.json');
 
@@ -59,7 +59,7 @@ const libraryMatchers = Object.fromEntries(
     ecosystem,
     names.map((name) => ({
       name,
-      re: new RegExp(`(^|[^A-Za-z0-9_.@-])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^A-Za-z0-9_.-])`, ecosystem === 'pypi' ? 'i' : ''),
+      re: new RegExp(`(^|[^A-Za-z0-9_.@-])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^A-Za-z0-9_.-])`, ['pypi', 'nuget', 'cpp', 'swift'].includes(ecosystem) ? 'i' : ''),
     })),
   ]),
 );
@@ -69,7 +69,7 @@ function manifestEcosystem(fileName) {
   return hit ? hit.ecosystem : null;
 }
 
-const isLockFile = (fileName) => /lock|\.sum$|shrinkwrap/.test(fileName);
+const isLockFile = (fileName) => /lock|\.sum$|shrinkwrap|^Package\.resolved$/.test(fileName);
 
 const MATCH_LENGTH = 60;
 
@@ -162,8 +162,9 @@ function scanFile(root, relative, options, stats) {
       return;
     }
     if (ecosystem) {
+      const manifestLine = ecosystem === 'swift' ? line.replace(/\.git(?=["'\s]|$)/g, '') : line;
       for (const library of libraryMatchers[ecosystem]) {
-        if (librariesSeen.has(library.name) || !library.re.test(line)) continue;
+        if (librariesSeen.has(library.name) || !library.re.test(manifestLine)) continue;
         librariesSeen.add(library.name);
         candidates.push({
           pattern: 'crypto-library',
@@ -178,7 +179,12 @@ function scanFile(root, relative, options, stats) {
       }
     }
     // Lock files repeat every transitive package; only library names are useful there.
-    if (lockFile || line.length > 4000) return;
+    if (lockFile) return;
+    if (line.length > 4000) {
+      stats.skipped_long_lines += 1;
+      if (!stats.long_line_files.length || stats.long_line_files.at(-1) !== relative) stats.long_line_files.push(relative);
+      return;
+    }
     for (const pattern of compiled) {
       const match = pattern.re.exec(line);
       if (match) {
@@ -197,7 +203,7 @@ function scan(root, options = {}) {
     noExcerpts: Boolean(options.noExcerpts),
     lineExcerpts: Boolean(options.lineExcerpts) && !options.noExcerpts,
   };
-  const stats = { secret_files_not_opened: [], files_scanned: 0, skipped_binary: 0, skipped_symlinks: 0, skipped_large: [], ignored_directories: [], unreadable: 0, suppressed: 0 };
+  const stats = { secret_files_not_opened: [], files_scanned: 0, skipped_binary: 0, skipped_symlinks: 0, skipped_large: [], skipped_long_lines: 0, long_line_files: [], ignored_directories: [], unreadable: 0, suppressed: 0 };
   const candidates = [];
   for (const relative of walk(root, settings, stats)) {
     stats.files_scanned += 1;
@@ -241,7 +247,7 @@ function scan(root, options = {}) {
 function main(argv) {
   let args;
   try {
-    args = parseArgs(argv, ['out', 'max-per-file', 'max-file-bytes']);
+    args = parseArgs(argv, ['out', 'max-per-file', 'max-file-bytes'], ['include-vendored', 'no-excerpts', 'line-excerpts']);
   } catch (error) {
     console.error(error.message);
     return 2;
@@ -255,6 +261,11 @@ function main(argv) {
     console.error(`${root}: not a directory`);
     return 2;
   }
+  for (const flag of ['max-per-file', 'max-file-bytes']) {
+    if (flag in args.flags && (!Number.isSafeInteger(Number(args.flags[flag])) || Number(args.flags[flag]) < 1)) {
+      throw new Error(`--${flag} needs a positive integer`);
+    }
+  }
   const result = scan(root, {
     includeVendored: args.flags['include-vendored'],
     maxPerFile: Number(args.flags['max-per-file']) || undefined,
@@ -262,19 +273,18 @@ function main(argv) {
     noExcerpts: args.flags['no-excerpts'],
     lineExcerpts: args.flags['line-excerpts'],
   });
-  const json = `${JSON.stringify(result, null, 2)}\n`;
   if (args.flags.out) {
-    fs.writeFileSync(path.resolve(args.flags.out), json);
+    writeJson(args.flags.out, result);
     console.log(`${result.summary.candidates} candidate location(s) in ${result.summary.files_with_candidates} file(s); ${result.stats.files_scanned} file(s) scanned. Written to ${path.resolve(args.flags.out)}`);
     for (const [pattern, count] of Object.entries(result.summary.by_pattern).sort()) console.log(`  ${pattern}: ${count}`);
     const { stats } = result;
-    console.log(`Not read: ${stats.secret_files_not_opened.length} secret or key file(s), ${stats.skipped_binary} binary, ${stats.skipped_large.length} too large, ${stats.skipped_symlinks} symlink(s), ${stats.unreadable} unreadable, ${stats.ignored_directories.length} ignored director(ies). ${stats.suppressed} repeat match(es) suppressed. Details are under "stats".`);
+    console.log(`Not read: ${stats.secret_files_not_opened.length} secret or key file(s), ${stats.skipped_binary} binary, ${stats.skipped_large.length} too large, ${stats.skipped_symlinks} symlink(s), ${stats.unreadable} unreadable, ${stats.ignored_directories.length} ignored director(ies). ${stats.skipped_long_lines} long line(s) skipped by general patterns. ${stats.suppressed} repeat match(es) suppressed. Details are under "stats".`);
   } else {
-    process.stdout.write(json);
+    process.stdout.write(encodeJson(result));
   }
   return 0;
 }
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
+if (require.main === module) runCli(main);
 
-module.exports = { scan };
+module.exports = { main, scan };

@@ -21,7 +21,7 @@ Always stop after the report for explicit human approval of which work items to 
 "remediation": { "decision": "all_code_fixable", "work_items": ["WI-001", "WI-003", "WI-004"], "decided_by": "name or handle", "decided_at": "2026-12-10" }
 ```
 
-`decision` is `ask_after_report` until it is made, then `all_code_fixable`, `selected` or `none`.
+For audit-only runs set `decision` to `audit_only`. Otherwise use `ask_after_report` until the human chooses, then `all_code_fixable`, `selected` or `none`.
 
 That decision lets the agent open pull requests. It does not approve any change: **a person merging a pull request is the approval of that change.** Set the `remediation_status` of the records in a chosen item to `approved`, then `in_progress` when the pull request is open.
 
@@ -138,7 +138,8 @@ After changes are merged and deployed, or at the review date:
    - The vulnerable use is gone, or replaced by a hybrid or post-quantum use that a fresh agent confirmed: set `remediation_status: remediated` with `remediation_evidence` naming the change and how it was verified, and add the new `hybrid` or `post_quantum` record. Use live observation (if enabled in `strategy.md`) to confirm what the running system now does, and label the evidence accordingly.
    - Only part of the transition is done (for example, both algorithms accepted, signer not yet switched): keep `in_progress`.
    - The change exists only on a branch or in a pull request: not remediated.
-3. Run both validators, re-export the CBOM, and update the reports.
+3. Reopen any previously remediated use that returned. Review every record marked `carried_forward` and clear that flag after checking its status. Validate the run and re-export the CBOM.
+4. Run `node <skill-dir>/diff-findings.cjs <prior>/findings.json <current>/findings.json --out <current>/diff.json`. Report regressions and missing evidence separately from verified fixes. Update the reports.
 
 A record is `remediated` because someone verified the new state, not because a pull request was merged.
 

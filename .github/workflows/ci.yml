@@ -19,8 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The oldest Node the scripts promise to support (package.json engines) and the current LTS.
-        node: [18, 22]
+        # The oldest Node the scripts promise to support (package.json engines) and two newer releases.
+        node: [18, 22, 26]
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -35,3 +35,11 @@ jobs:
       # The scripts are dependency-free, so there is nothing to install.
       - name: Run tests
         run: npm test
+
+      - name: Check types and the CycloneDX schema
+        if: matrix.node == 22
+        run: |
+          npm ci --ignore-scripts
+          npm run typecheck
+          npm run check:cbom
+          npm run benchmark

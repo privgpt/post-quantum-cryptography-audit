@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions are welcome: corrections, new detection patterns, coverage of more platforms, and reports of where the skill led an agent wrong.
+PrivGPT welcomes contributions including corrections, new detection patterns, coverage of more platforms, and reports of where the skill led an agent wrong.
 
 ## Ground rules
 
@@ -8,7 +8,7 @@ Contributions are welcome: corrections, new detection patterns, coverage of more
 2. **Prefer instructions that age well.** Product support for post-quantum algorithms changes monthly. Tell the agent where to check and what to record instead of writing "version X supports Y" into the skill, unless the source is a standard or a stable project page.
 3. **Never include real findings.** Examples and tests use made-up systems. Do not add output from an audit of a real organization, and do not add keys, tokens or internal hostnames.
 4. **Keep the audit read-only and the human actions human.** Changes that let the skill modify systems during an audit, go beyond read-only observation, contact vendors, handle secret material, merge its own pull requests, or touch keys, certificates or production will not be accepted.
-5. **Keep the scripts dependency-free.** They run with Node.js 18 or later and nothing else, so the skill installs by copying a directory.
+5. **Keep the scripts dependency-free.** The installed skill runs with Node.js 18 or later. Keep development tools outside the skill directory and list them only in devDependencies.
 
 ## Common changes
 
@@ -28,7 +28,18 @@ npm test
 
 This runs the script tests and validates `examples/sample-output` against the validators and against the files in `examples/sample-target`. If you changed how the skill behaves, try it on `examples/sample-target` with an agent and say in the pull request what you saw.
 
-Write documentation in plain, direct sentences. The skill is read by agents and by the people who supervise them.
+For a pull request to PrivGPT, include the regression case and the commands you ran. Check the development tools with the following commands.
+
+```sh
+npm ci --ignore-scripts
+npm run typecheck
+npm run check:cbom
+npm run benchmark
+```
+
+The schema check uses curl and verifies pinned SHA-256 hashes for the [CycloneDX 1.6 schemas](https://github.com/CycloneDX/specification/tree/1.6/schema). Review upstream changes before changing a pin. The benchmark scores the checked-in synthetic example. For a fresh agent run follow [the evaluation procedure](benchmarks/README.md).
+
+Preserve the Factory AI and Cloudflare notices in LICENSE and NOTICE.md when redistributing the project. Write documentation in plain, direct sentences. The skill is read by agents and by the people who supervise them.
 
 ## Reporting problems
 

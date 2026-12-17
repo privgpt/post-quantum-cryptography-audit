@@ -2,7 +2,7 @@
 
 Use this file when the audit is too large for one session: many repositories, several system areas, dozens of vendors.
 
-**On the default work list path**, fan-out is simple: the orchestrator maps the scope, then gives each repository to one lead, which runs [WORKLIST.md](WORKLIST.md) with its six helpers and returns its ranked records and its ledger unit. Each other area in scope gets one helper. The orchestrator applies the same merge rules across the leads' records (a key that two repositories use is one record listing both), ranks the whole list, validates, and reports. The roles, shared location and failure handling below apply; the unit agents, coverage critic and verifiers do not.
+**On the default work list path**, fan-out is simple: the orchestrator maps the scope, then gives each repository to one lead, which runs [WORKLIST.md](WORKLIST.md) with its scoped helper assignments from [RUN-CONTROLS.md](RUN-CONTROLS.md) and returns its ranked records and its ledger unit. Assign each additional area once. Helper E covers build and release. The orchestrator applies the same merge rules across the leads' records (a key that two repositories use is one record listing both), ranks the whole list, validates, and reports. The roles, shared location and failure handling below apply; the unit agents, coverage critic and verifiers do not.
 
 **On the thorough path**, an orchestrator splits the work into one agent per unit, the agents work in parallel, and the orchestrator merges the results, as the rest of this file describes. The phases, the ledger, the record format and the scripts are the same as in a single session. Only who does each step changes.
 
@@ -10,7 +10,7 @@ Use this file when the audit is too large for one session: many repositories, se
 
 | Role | Does | Writes |
 |---|---|---|
-| **Orchestrator** (the parent) | Setup interview (or reading provided `strategy.md`), Phase 1, assignment, merging, verification dispatch, Phases 4 and 5, the mandatory remediation approval gate | `run-metadata.json`, `scope-map.md`, `coverage-ledger.json`, `findings.json`, `cbom.json`, the reports |
+| **Orchestrator** (the parent) | Setup interview (or reading provided `strategy.md`), Phase 1, assignment, merging, verification dispatch, Phases 4 and 5, the mandatory remediation approval gate | `run-config.json`, `run-metadata.json`, `scope-map.md`, `coverage-ledger.json`, `findings.json`, `cbom.json`, the reports |
 | **Unit agent** | Phase 2 for its unit | Only `units/<unit-dir>/` |
 | **Verifier** | Phase 3 for the records it is given | Only `verification/<verifier-id>.json` |
 | **Remediation agent** | Phase 6 for one chosen work item: opens the pull request (draft and handed off after local tests pass by default, or stays with it if `strategy.md` asks) | A branch and a pull request in one repository, and `remediation/<item-id>.md` |

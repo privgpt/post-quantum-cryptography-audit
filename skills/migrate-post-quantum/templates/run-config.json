@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "scope": ["product"],
+  "live_observation": false,
+  "local_execution": false,
+  "remediation": "ask_after_report"
+}

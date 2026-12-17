@@ -12,11 +12,10 @@
  */
 
 const path = require('path');
-const { AGENT_ID, FINGERPRINT, parseArgs, readJson } = require('./pqm-lib.cjs');
+const { AGENT_ID, AREAS, CHECK_METHODS, findPrivateKeys, FINGERPRINT, parseArgs, readJson, runCli } = require('./pqm-lib.cjs');
 
 const COVERAGE_ID = /^(repo|system|vendor|deps)\/[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
 const KIND_PREFIX = { repository: 'repo', system: 'system', vendor: 'vendor', dependency: 'deps' };
-const AREAS = ['product', 'build_and_release', 'cloud_infrastructure', 'corporate_systems', 'vendors'];
 const UNASSIGNED_WITH_REASON = new Set(['deferred', 'out_of_scope', 'not_applicable']);
 const STATUSES = new Set(['planned', 'in_progress', 'covered', 'partial', 'blocked', ...UNASSIGNED_WITH_REASON]);
 
@@ -78,7 +77,7 @@ function validateUnit(unit, where, errors) {
       if (!nonEmpty(unit.unresolved)) errors.push(`${where}: a ${unit.status} unit needs the reason in "unresolved"`);
   }
   (isList(unit.checks) ? unit.checks : []).forEach((check, i) => {
-    if (!check || !check.method || !check.description || !check.result) {
+    if (!check || !CHECK_METHODS.has(check.method) || !check.description || !check.result) {
       errors.push(`${where}.checks[${i}]: needs "method", "description" and "result"`);
     }
   });
@@ -91,6 +90,9 @@ function validateUnit(unit, where, errors) {
 // even if that unit is out_of_scope or not_applicable with the reason.
 function validateLedger(ledger, findings, { requireAllAreas = false } = {}) {
   const errors = [];
+  findPrivateKeys(ledger, 'ledger', errors);
+  findPrivateKeys(findings, 'findings', errors);
+  if (errors.length) return errors;
   if (!isList(ledger)) return ['ledger: expected a JSON array of units'];
   if (ledger.length === 0) errors.push('ledger: no units; an audit with nothing in scope is not an audit');
   const ids = new Map();
@@ -131,7 +133,7 @@ function validateLedger(ledger, findings, { requireAllAreas = false } = {}) {
       const unit = ids.get(unitId);
       if (!unit) errors.push(`findings[${i}]: scope.unit ${JSON.stringify(unitId)} is not a ledger unit`);
       else {
-        if (!(unit.result_fingerprints || []).includes(record.fingerprint)) {
+        if (!isList(unit.result_fingerprints) || !unit.result_fingerprints.includes(record.fingerprint)) {
           errors.push(`findings[${i}]: ledger unit ${unitId} does not list fingerprint ${record.fingerprint}`);
         }
         if (unit.kind !== record.scope.kind) errors.push(`findings[${i}]: scope.kind ${record.scope.kind} does not match unit ${unitId} of kind ${unit.kind}`);
@@ -179,6 +181,6 @@ function main(argv) {
   return 0;
 }
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
+if (require.main === module) runCli(main);
 
-module.exports = { AREAS, COVERAGE_ID, validateLedger };
+module.exports = { main, AREAS, COVERAGE_ID, validateLedger };

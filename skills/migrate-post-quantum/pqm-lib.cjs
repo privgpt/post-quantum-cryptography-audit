@@ -3,6 +3,13 @@
 // Shared helpers for the migrate-post-quantum scripts. No dependencies.
 
 const fs = require('fs');
+const path = require('path');
+const { randomUUID } = require('crypto');
+
+const SCHEMA_VERSION = 1;
+const AREAS = ['product', 'build_and_release', 'cloud_infrastructure', 'corporate_systems', 'vendors'];
+const CHECK_METHODS = new Set(['scanner', 'source', 'config', 'observation', 'document']);
+const isAuthor = (record, id) => record.found_by === id || (Array.isArray(record.also_found_by) && record.also_found_by.includes(id));
 
 const MAX_INPUT_BYTES = 20 * 1024 * 1024;
 const FINGERPRINT = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]*$/;
@@ -18,7 +25,7 @@ function readJson(file) {
   try {
     return JSON.parse(text);
   } catch (error) {
-    throw new Error(`${file}: invalid JSON: ${error.message}`, { cause: error });
+    throw new Error(`${file}: invalid JSON`);
   }
 }
 
@@ -71,7 +78,7 @@ function checkSchema(schema, value, where, errors) {
       if (!(key in value)) errors.push(`${where}: missing "${key}"`);
     }
     for (const [key, child] of Object.entries(value)) {
-      if (props[key]) checkSchema(props[key], child, `${where}.${key}`, errors);
+      if (Object.hasOwn(props, key)) checkSchema(props[key], child, `${where}.${key}`, errors);
       else if (schema.additionalProperties === false) errors.push(`${where}: unknown field "${key}"`);
     }
   }
@@ -83,7 +90,58 @@ function findPrivateKeys(value, where, errors) {
   } else if (Array.isArray(value)) {
     value.forEach((item, i) => findPrivateKeys(item, `${where}[${i}]`, errors));
   } else if (value && typeof value === 'object') {
-    for (const [key, child] of Object.entries(value)) findPrivateKeys(child, `${where}.${key}`, errors);
+    for (const [key, child] of Object.entries(value)) {
+      if (PRIVATE_KEY.test(key)) errors.push(`${where}: field name contains private key material`);
+      else findPrivateKeys(child, `${where}.${key}`, errors);
+    }
+  }
+}
+
+// All CLI JSON output passes the same check, including stdout and side files.
+function encodeJson(value) {
+  const errors = [];
+  findPrivateKeys(value, 'output', errors);
+  if (errors.length) throw new Error('Output contains private key material');
+  return JSON.stringify(value, null, 2) + '\n';
+}
+
+/** Stage each file privately beside its destination before replacing any file.
+ * Rename is atomic per file. A group of renames is not a transaction.
+ * @param {Array<[string, unknown]>} entries
+ */
+function writeJsonFiles(entries) {
+  const staged = new Map();
+  try {
+    for (const [file, value] of entries) {
+      const destination = path.resolve(file);
+      if (staged.has(destination)) throw new Error('Duplicate output path');
+      const text = encodeJson(value);
+      const tmp = path.join(path.dirname(destination), `.pqm-${randomUUID()}.tmp`);
+      const fd = fs.openSync(tmp, 'wx', 0o600);
+      staged.set(destination, tmp);
+      try {
+        fs.writeFileSync(fd, text);
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+    }
+    for (const [file, tmp] of staged) fs.renameSync(tmp, file);
+  } finally {
+    for (const tmp of staged.values()) fs.rmSync(tmp, { force: true });
+  }
+}
+
+function writeJson(file, value) {
+  writeJsonFiles([[file, value]]);
+}
+
+function runCli(main) {
+  try {
+    process.exitCode = main(process.argv.slice(2));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 2;
   }
 }
 
@@ -93,9 +151,9 @@ function isRelativePath(ref) {
   return !ref.split(/[\\/]/).includes('..');
 }
 
-function parseArgs(argv, valueFlags = []) {
+function parseArgs(argv, valueFlags = [], switches = []) {
   const positional = [];
-  const flags = {};
+  const flags = Object.create(null);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (!arg.startsWith('--')) {
@@ -103,10 +161,12 @@ function parseArgs(argv, valueFlags = []) {
       continue;
     }
     const name = arg.slice(2);
+    if (Object.hasOwn(flags, name)) throw new Error(`Duplicate option --${name}`);
     if (valueFlags.includes(name)) {
-      if (i + 1 >= argv.length) throw new Error(`--${name} needs a value`);
+      if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error(`--${name} needs a value`);
       flags[name] = argv[++i];
     } else {
+      if (!switches.includes(name)) throw new Error(`Unknown option --${name}`);
       flags[name] = true;
     }
   }
@@ -114,6 +174,14 @@ function parseArgs(argv, valueFlags = []) {
 }
 
 module.exports = {
+  AREAS,
+  CHECK_METHODS,
+  SCHEMA_VERSION,
+  encodeJson,
+  isAuthor,
+  runCli,
+  writeJson,
+  writeJsonFiles,
   AGENT_ID,
   FINGERPRINT,
   PRIVATE_KEY,

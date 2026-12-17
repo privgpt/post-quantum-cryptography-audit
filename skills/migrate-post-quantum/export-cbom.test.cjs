@@ -69,3 +69,17 @@ test('carries the evidence level and blast radius of each record', () => {
   assert.equal(value('evidence-level'), 'code');
   assert.equal(value('blast-radius'), 'single_system');
 });
+
+test('keeps stable unique references for similar components and vendors, excluding historical uses', () => {
+  const records = ['2048-bit', '2048 bit'].map((parameters, i) => confirmed({
+    fingerprint: 'vendor:' + i, asset: { ...confirmed().asset, parameters },
+    scope: { kind: 'vendor', name: i ? 'Example-CDN' : 'Example CDN', unit: 'vendor/cloud' },
+  }));
+  records.push(confirmed({ fingerprint: 'old', remediation_status: 'remediated', remediation_evidence: 'Removed' }));
+  const bom = exportCbom(records, options);
+  const refs = (value) => [...value.components, ...value.services].map((c) => c['bom-ref']).sort();
+  assert.equal(new Set(refs(bom)).size, 4);
+  assert.deepEqual(refs(bom), refs(exportCbom(records.reverse(), options)));
+  assert.equal(bom.metadata.properties[2].value, '1');
+  assert.ok(!JSON.stringify(bom).includes('"old"'));
+});

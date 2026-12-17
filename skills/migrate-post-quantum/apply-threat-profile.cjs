@@ -15,9 +15,8 @@
  * Running the script twice changes nothing more.
  */
 
-const fs = require('fs');
 const path = require('path');
-const { parseArgs, readJson } = require('./pqm-lib.cjs');
+const { parseArgs, readJson, runCli, writeJson } = require('./pqm-lib.cjs');
 const { validateFindings } = require('./validate-findings.cjs');
 
 function applyThreatProfile(findings, profile) {
@@ -65,11 +64,11 @@ function main(argv) {
     return 1;
   }
   const changed = applyThreatProfile(findings, profile);
-  if (changed > 0) fs.writeFileSync(file, `${JSON.stringify(findings, null, 2)}\n`);
+  if (changed > 0) writeJson(file, findings);
   console.log(`${file}: threat profile ${profile}, ${changed} record(s) lowered`);
   return 0;
 }
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
+if (require.main === module) runCli(main);
 
-module.exports = { applyThreatProfile };
+module.exports = { main, applyThreatProfile };

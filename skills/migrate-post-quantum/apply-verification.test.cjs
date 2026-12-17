@@ -60,3 +60,36 @@ test('collects missed items with the verifier that reported them', () => {
   const out = applyVerification([record], verifier([{ fingerprint: record.fingerprint, decision: 'verified' }], { missed: [{ unit: 'repo/api', where: 'src/x.js', what: 'A second signer' }] }));
   assert.deepEqual(out.missed, [{ unit: 'repo/api', where: 'src/x.js', what: 'A second signer', reported_by: 'verifier-1' }]);
 });
+
+test('rejects occupied destinations and two corrections that converge on a new fingerprint', () => {
+  const records = ['a', 'b'].map((fingerprint) => confirmed({ fingerprint }));
+  const change = (fingerprint, target) => ({ fingerprint, decision: 'replace', reason: 'Correct locator', record: confirmed({ fingerprint: target }) });
+  for (const entries of [[change('a', 'b')], [change('a', 'c'), change('b', 'c')]]) {
+    const out = applyVerification(records, verifier(entries));
+    assert.match(out.errors.join(), /collision/);
+    assert.equal(out.findings, undefined);
+  }
+  records[1].related = ['a'];
+  const renamed = applyVerification(records, verifier([change('a', 'c')]));
+  assert.deepEqual(renamed.findings[0].related, ['c']);
+  assert.deepEqual(records[1].related, ['a']);
+});
+
+test('different replacements conflict in both orders, identical corrections agree', () => {
+  const record = confirmed();
+  const correction = (id, value) => verifier([
+    { fingerprint: record.fingerprint, decision: 'replace', reason: 'Correct severity', record: value },
+  ], { verifier_id: id })[0];
+  const a = correction('one', record);
+  const b = correction('two', confirmed({ severity: { level: 'high', rationale: 'Pinned' } }));
+  for (const files of [[a, b], [b, a]]) assert.match(applyVerification([record], files).errors.join(), /conflicting replacements/);
+  assert.deepEqual(applyVerification([record], [a, correction('two', structuredClone(record))]).errors, []);
+});
+
+test('contributors cannot verify their own findings or disappear during a correction', () => {
+  const record = confirmed({ also_found_by: ['coauthor'] });
+  const entry = { fingerprint: record.fingerprint, decision: 'replace', reason: 'Correction', record: confirmed() };
+  assert.match(applyVerification([record], verifier([entry], { verifier_id: 'coauthor' })).errors.join(), /cannot verify/);
+  assert.match(validateFindings([{ ...record, verified_by: 'coauthor' }]).join(), /different agent/);
+  assert.deepEqual(applyVerification([record], verifier([entry])).findings[0].also_found_by, ['coauthor']);
+});

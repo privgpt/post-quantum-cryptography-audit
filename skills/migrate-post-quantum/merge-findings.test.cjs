@@ -107,3 +107,29 @@ test('a re-run unit that dropped a record does not leave its fingerprint in the 
   assert.deepEqual(ledger[0].result_fingerprints, []);
   assert.deepEqual(validateLedger(ledger, merged), []);
 });
+
+test('merge promotes stronger evidence and flags classification disagreements in either order', () => {
+  const a = { file: 'a', result: unitResult() };
+  const b = { file: 'b', result: unitResult({ agent_id: 'agent-b', findings: [confirmed({
+    found_by: 'agent-b', evidence_level: 'live',
+    evidence: [{ kind: 'observation', ref: 'service', live: true, observed_at: '2026-01-01', method: 'Read metadata', description: 'Observed signer' }],
+  })] }) };
+  const result = merge([a, b]);
+  assert.deepEqual(result, merge([b, a]));
+  assert.equal(result.findings[0].evidence_level, 'live');
+  assert.deepEqual(require('./validate-findings.cjs').validateFindings(result.findings), []);
+  b.result.findings[0].severity.level = 'high';
+  assert.equal(merge([b, a]).conflicts.length, 1);
+  assert.deepEqual(merge([a, b]), merge([b, a]));
+  b.result.findings[0].severity.level = 'medium';
+  b.result.findings[0].asset.key_bits = 4096;
+  assert.equal(merge([b, a]).conflicts.length, 1);
+});
+
+test('reappearing uses reopen and missing prior records remain pending review', () => {
+  const prior = confirmed({ remediation_status: 'remediated', remediation_evidence: 'Verified removal' });
+  const [fresh] = merge([{ file: 'a', result: unitResult() }], [prior]).findings;
+  assert.equal(fresh.remediation_status, 'open');
+  assert.equal(fresh.remediation_evidence, undefined);
+  assert.equal(merge([], [prior]).findings[0].carried_forward, true);
+});

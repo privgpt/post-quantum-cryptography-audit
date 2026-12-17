@@ -13,7 +13,7 @@
  */
 
 const path = require('path');
-const { AGENT_ID, checkSchema, findPrivateKeys, isRelativePath, parseArgs, readJson } = require('./pqm-lib.cjs');
+const { AGENT_ID, CHECK_METHODS, SCHEMA_VERSION, isAuthor, checkSchema, findPrivateKeys, isRelativePath, parseArgs, readJson, runCli } = require('./pqm-lib.cjs');
 
 const schema = require('./findings-schema.json');
 
@@ -37,7 +37,6 @@ const POST_QUANTUM = new Set(['ML-KEM', 'ML-DSA', 'SLH-DSA', 'LMS-XMSS']);
 const CONFIDENTIALITY_FUNCTIONS = new Set(['key_exchange', 'public_key_encryption', 'encryption_at_rest']);
 const NEEDS_MIGRATION = new Set(['vulnerable', 'symmetric_review']);
 const NO_ACTION = new Set(['hybrid', 'post_quantum', 'not_affected']);
-const CHECK_METHODS = new Set(['scanner', 'source', 'config', 'observation', 'document']);
 
 const WIDE_REACH = new Set(['multiple_systems', 'organization_wide']);
 
@@ -77,6 +76,7 @@ function checkEvidence(item, where, errors) {
   if (item.kind === 'internal_document' && !item.observed_at) {
     errors.push(`${where}: internal_document evidence needs "observed_at" (the date you read it)`);
   }
+  if ('local_execution' in item && (item.kind !== 'observation' || item.live !== false)) errors.push(`${where}: local_execution belongs only on local observations`);
   if (item.kind !== 'observation' && 'live' in item) errors.push(`${where}: "live" belongs only on observation evidence`);
   if (item.kind === 'attestation' && !item.observed_at) {
     errors.push(`${where}: attestation evidence needs "observed_at" (date of the answer)`);
@@ -100,8 +100,8 @@ function checkAssetConsistency(asset, where, errors) {
 
 function checkRecord(record, where, errors) {
   if (!record || typeof record !== 'object' || Array.isArray(record)) return;
+  if (!Object.hasOwn(VERDICT_RULES, record.verdict)) return;
   const rules = VERDICT_RULES[record.verdict];
-  if (!rules) return;
   for (const key of rules.required) {
     if (!(key in record)) errors.push(`${where}: a ${record.verdict} record needs "${key}"`);
   }
@@ -109,8 +109,8 @@ function checkRecord(record, where, errors) {
     if (key in record) errors.push(`${where}: a ${record.verdict} record must not have "${key}"`);
   }
   (Array.isArray(record.evidence) ? record.evidence : []).forEach((item, i) => checkEvidence(item, `${where}.evidence[${i}]`, errors));
-  if (record.verified_by && record.verified_by === record.found_by) {
-    errors.push(`${where}: verified_by must be a different agent from found_by`);
+  if (record.verified_by && isAuthor(record, record.verified_by)) {
+    errors.push(`${where}: verified_by must be a different agent from found_by and also_found_by`);
   }
   if ('provisional_band' in record && record.verdict !== 'needs_validation') {
     errors.push(`${where}: "provisional_band" belongs only on needs_validation records; a confirmed record has a severity`);
@@ -173,9 +173,10 @@ function checkRecord(record, where, errors) {
 // checkRelated is for a complete findings.json: a unit result may link to another unit's record.
 function validateFindings(findings, where = 'findings', { checkRelated = false } = {}) {
   const errors = [];
+  findPrivateKeys(findings, where, errors);
+  if (errors.length) return errors;
   checkSchema(schema, findings, where, errors);
   if (!Array.isArray(findings)) return errors;
-  findPrivateKeys(findings, where, errors);
   const seen = new Map();
   findings.forEach((record, i) => {
     const at = `${where}[${i}]`;
@@ -199,7 +200,9 @@ function validateFindings(findings, where = 'findings', { checkRelated = false }
 function validateUnitResult(result) {
   const errors = [];
   if (!result || typeof result !== 'object' || Array.isArray(result)) return ['unit result: expected an object'];
-  if (result.unit_result_version !== 1) errors.push('unit result: "unit_result_version" must be 1');
+  findPrivateKeys(result, 'unit result', errors);
+  if (errors.length) return errors;
+  if (result.unit_result_version !== SCHEMA_VERSION) errors.push('unit result: "unit_result_version" must be 1');
   if (typeof result.agent_id !== 'string' || !AGENT_ID.test(result.agent_id)) {
     errors.push('unit result: "agent_id" must match ^[a-z0-9][a-z0-9_-]{0,63}$');
   }
@@ -250,10 +253,10 @@ function validateUnitResult(result) {
       }
     });
   }
+  if (result.uncovered !== undefined && !Array.isArray(result.uncovered)) errors.push('uncovered must be an array');
   (Array.isArray(result.uncovered) ? result.uncovered : []).forEach((item, i) => {
     if (!item || !item.kind || !item.name || !item.reason) errors.push(`uncovered[${i}]: needs "kind", "name" and "reason"`);
   });
-  findPrivateKeys(result.notes || [], 'notes', errors);
   return errors;
 }
 
@@ -269,7 +272,7 @@ function summarize(findings) {
 function main(argv) {
   let args;
   try {
-    args = parseArgs(argv);
+    args = parseArgs(argv, [], ['unit']);
   } catch (error) {
     console.error(error.message);
     return 2;
@@ -299,6 +302,6 @@ function main(argv) {
   return 0;
 }
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
+if (require.main === module) runCli(main);
 
-module.exports = { evidenceLevel, validateFindings, validateUnitResult };
+module.exports = { main, evidenceLevel, validateFindings, validateUnitResult };

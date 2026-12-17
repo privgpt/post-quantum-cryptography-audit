@@ -1,4 +1,5 @@
 {
+  "schema_version": 1,
   "run_id": "run-1",
   "started_at": "2026-12-03",
   "skill_dir": "/path/to/skills/migrate-post-quantum",
@@ -36,6 +37,7 @@
     "connectors": [],
     "web_search": true
   },
+  "local_execution": { "enabled": false, "executed": [] },
   "live_observation": {
     "enabled": true,
     "access": [

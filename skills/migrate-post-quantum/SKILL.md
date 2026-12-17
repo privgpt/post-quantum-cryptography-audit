@@ -32,7 +32,7 @@ This skill is meant to run with very little supervision once scoped. Ask a human
 
 ### Two audit paths
 
-- **Work list** (default). [WORKLIST.md](WORKLIST.md): one lead and six helpers per codebase, fixed areas, a timetable of about 35 minutes, one record per distinct fact, three severity bands, a gap pass. This is the path that was measured; the README gives the results and their limits. Use it unless the user asks for the other.
+- **Work list** (default). [WORKLIST.md](WORKLIST.md): one lead and up to six helpers per codebase, fixed areas, a timetable of about 35 minutes, one record per distinct fact, three severity bands, a gap pass. Factory AI measured an earlier version of this path. The README gives the results and their limits. Use it unless the user asks for the other.
 - **Thorough** (opt-in). The phased audit in [DISCOVERY.md](DISCOVERY.md), [INVENTORY.md](INVENTORY.md) and [VALIDATION-AND-REPORTING.md](VALIDATION-AND-REPORTING.md): a unit per repository, system and vendor group, a coverage critic, and independent verifiers, at a `quick`, `standard` or `deep` profile. It reads more and costs more, and it has not been measured in its current form. Use it when the user asks for "thorough", "deep" or "exhaustive", names a profile, or wants symmetric and hash uses recorded. The merge rules, the severity bands and the report limits below apply to it as well.
 
 Both paths write the same files in the same formats, and remediation is the same after either.
@@ -64,7 +64,7 @@ Use the platform's equivalents. If the platform cannot delegate, the lead works 
 These apply in every mode.
 
 1. **The audit changes nothing.** No edits to audited repositories, no configuration changes, no key or certificate operations, no vendor setting changes, no messages sent to vendors.
-2. **Never handle secret material.** Do not read, print, copy or store private keys, passwords, tokens or secret values. Record the fact that a key exists, its algorithm, size, identifier, location and public-key fingerprint. If a private key is committed to a repository, record its path and tell the human; do not open it. `scan-crypto.cjs` supports this rule: it never opens files that usually hold secrets (`.env`, `*.tfvars`, `*.tfstate`, private key files, keystores), reports a key block by location only, and by default writes only the cryptographic term that matched (`RS256`, `jsonwebtoken`), never the rest of the source line. Do not pass `--line-excerpts` unless the user has said the tree holds no secrets; its redaction is best effort. When you open a cited line yourself, read only what you need to classify the use. Treat `candidates.json` as confidential. If a secret value reaches you anyway, in an excerpt, a file or a tool's output, do not repeat it in any output or message: record only where it is, and tell the human.
+2. **Never handle secret material.** Do not read, print, copy or store private keys, passwords, tokens or secret values. Record the fact that a key exists, its algorithm, size, identifier, location and public-key fingerprint. If a private key is committed to a repository, record its path and tell the human; do not open it. `scan-crypto.cjs` supports this rule: it skips recognized secret filenames and reports detected key blocks by location only, and by default writes only the cryptographic term that matched (`RS256`, `jsonwebtoken`), never the rest of the source line. Do not pass `--line-excerpts` unless the user has said the tree holds no secrets; its redaction is best effort. The scanner reads other files into memory and may encounter embedded secrets. When you open a cited line yourself, read only what you need to classify the use. Treat `candidates.json` as confidential. If a secret value reaches you anyway, in an excerpt, a file or a tool's output, do not repeat it in any output or message: record only where it is, and tell the human.
 3. **Live observation is off by default; when enabled, it is read-only and inside hard limits.** Live observation runs only when the user explicitly enables it in the setup interview or `strategy.md`. When enabled, look at running systems wherever you already have access or the information is public:
    - read-only queries against cloud accounts, identity providers, certificate managers, KMS and SaaS tools, with the credentials and connectors already present in your environment;
    - DNS lookups and certificate transparency searches for the organization's domains;
@@ -86,6 +86,8 @@ These apply in every mode.
 
 ## Audit setup
 
+Follow [RUN-CONTROLS.md](RUN-CONTROLS.md) to record the approved controls in `run-config.json`, generate scoped briefs and validate the run. Restrict the run directory to the operator. Run these steps on both paths.
+
 Settle these before you start from `strategy.md` (written from the interview, or provided by the user) and record them in `run-metadata.json`:
 
 - **Skill directory**: the absolute directory that contains this file. The scripts are run from it.
@@ -105,6 +107,7 @@ Settle these before you start from `strategy.md` (written from the interview, or
 
 ```json
 {
+  "schema_version": 1,
   "run_id": "run-3",
   "started_at": "2026-12-03",
   "skill_dir": "/path/to/skills/migrate-post-quantum",
@@ -119,6 +122,7 @@ Settle these before you start from `strategy.md` (written from the interview, or
   "threat_profile": "accelerated",
   "scope": { "repositories": ["billing-api"], "systems": ["tls-and-certificates"], "vendors": "from scope-map.md", "ecosystems": ["npm"], "out_of_scope_areas": ["corporate_systems"] },
   "access": { "repositories": ["billing-api"], "connectors": [], "web_search": true },
+  "local_execution": { "enabled": false, "executed": [] },
   "live_observation": {
     "enabled": false,
     "disabled_by": "default",
@@ -139,6 +143,7 @@ Settle these before you start from `strategy.md` (written from the interview, or
 
 ```text
 <output-dir>/
+  run-config.json          parent, from the approved strategy
   run-metadata.json        parent
   strategy.md              parent, from the interview or provided by the user
   scope-map.md             parent
@@ -185,10 +190,10 @@ If a budget is set, reserve one verifier invocation per expected high record and
 
 Runs are additive. Before planning, read the prior `coverage-ledger.json` and `findings.json`:
 
-- Carry forward `remediation_status`, and re-check that the evidence still exists. A record whose evidence is gone becomes `remediated` only with `remediation_evidence`; otherwise it is re-audited.
+- Recheck the evidence. Reopen a previously remediated use that has returned. A record whose evidence is gone becomes `remediated` only with `remediation_evidence`; otherwise it is re-audited.
 - Prior `needs_validation`, `partial`, `blocked`, `deferred` and `out_of_scope` units are current work, in that priority.
 - A prior `rejected` record suppresses only the same claim on unchanged evidence.
-- `merge-findings.cjs --prior` keeps prior records that the current run did not re-report; decide for each whether it is still true.
+- `merge-findings.cjs --prior` keeps prior records that the current run did not re-report; review each one and remove `carried_forward` only after deciding its current status.
 
 ## Core principles
 
@@ -251,9 +256,9 @@ And if the requirement is already met, the right change is no change: show the e
 **Audit, work list path (default)**
 
 1. **Scope**: map the five areas and state the scope: step 1 of [DISCOVERY.md](DISCOVERY.md#step-1-map-the-five-areas-and-state-the-scope). Write `scope-map.md` and the ledger. For one repository this takes a minute or two.
-2. **Work list**: for each repository, follow [WORKLIST.md](WORKLIST.md): ownership map, six helpers on areas A to F, and the lead on area G only if local builds and runs are enabled in `strategy.md`. One more helper for each other area in scope, with its guide: [INFRASTRUCTURE.md](INFRASTRUCTURE.md), [CORPORATE-SYSTEMS.md](CORPORATE-SYSTEMS.md), [VENDORS.md](VENDORS.md). Live observation, when enabled in `strategy.md`, is part of the lead's work.
+2. **Work list**: for each repository, follow [WORKLIST.md](WORKLIST.md): ownership map, helpers on the selected areas A to F, and the lead on area G only if local builds and runs are enabled in `strategy.md`. One more helper for each other area in scope, with its guide: [INFRASTRUCTURE.md](INFRASTRUCTURE.md), [CORPORATE-SYSTEMS.md](CORPORATE-SYSTEMS.md), [VENDORS.md](VENDORS.md). The lead coordinates any authorized live observation so helpers never duplicate checks.
 3. **Merge, rate, rank**: one record per distinct fact, the three bands, the rank rules. Write `findings.json` and complete the ledger.
-4. **Gap pass**: as the work list says. Then run both validators, `apply-threat-profile.cjs` and `export-cbom.cjs`.
+4. **Gap pass**: as the work list says. Then follow [consolidation steps 4 to 7](VALIDATION-AND-REPORTING.md#phase-4-consolidate), including the final `pqm.cjs validate-run` check.
 5. **Reporting**: write the report, the proposed remediation plan, the vendor status and the questionnaires, as [VALIDATION-AND-REPORTING.md](VALIDATION-AND-REPORTING.md#phase-5-report) describes. On request, also a plain-English memo and a short chat summary.
 
 **Audit, thorough path (opt-in)**
@@ -275,14 +280,17 @@ The companion guides are reference for either path: a helper or the lead reads t
 
 To split the work across many agents in a workstream, follow [ORCHESTRATION.md](ORCHESTRATION.md). The files and formats are the same.
 
-An audit ends in one of two states: (a) all the report files are written and both validators pass, or (b) `run_status` is `incomplete` with the reason, and the report states the gap. Do not stop in the middle of a phase, and do not stop to ask something you could find out or record as an assumption.
+An audit ends in one of two states: (a) all the report files are written and the validators including `pqm.cjs validate-run` pass, or (b) `run_status` is `incomplete` with the reason, and the report states the gap. Do not stop in the middle of a phase, and do not stop to ask something you could find out or record as an assumption.
 
 ## Scripts
 
-All are zero-dependency Node.js scripts in the skill directory.
+All are zero-dependency Node.js scripts in the skill directory. Run `node pqm.cjs --help` for the unified CLI. Each original script also works directly.
 
 | Script | Use |
 |---|---|
+| `pqm.cjs brief <run-config.json>` | Validate settings and print scoped work list assignments |
+| `pqm.cjs validate-run <output-dir>` | Check scope, recorded execution and consistency before reporting |
+| `diff-findings.cjs <previous> <current> [--out <file>]` | Compare inventory status by fingerprint |
 | `scan-crypto.cjs <dir> --out <file> [--line-excerpts] [--no-excerpts]` | First pass over a source tree, and a ready-made search for the ownership map. Lists candidate locations. A candidate is a place to read, never a finding |
 | `validate-findings.cjs [--unit] <file>` | Checks `findings.json`, or one `unit-result.json` with `--unit` |
 | `validate-coverage-ledger.cjs <ledger> [--findings <file>]` | Checks the ledger and its links to the findings |

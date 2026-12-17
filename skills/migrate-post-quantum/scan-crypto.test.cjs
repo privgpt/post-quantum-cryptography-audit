@@ -225,3 +225,39 @@ test('points at corporate systems: mail signing, disk encryption and device mana
   assert.ok(patternsAt(result, 'mdm/profile.yaml').includes('corporate-systems'));
   assert.deepEqual(patternsAt(result, 'notes.md'), []);
 });
+
+test('recognizes additional package manifests and infrastructure without matching similar names', () => {
+  const root = tree({
+    'app.csproj': '<PackageReference Include="bouncycastle.cryptography"/>',
+    'Directory.Packages.props': '<PackageVersion Include="SSH.NET"/>',
+    'packages.lock.json': '{"Microsoft.IdentityModel.Tokens":{}}',
+    'composer.lock': '{"name":"firebase/php-jwt"}',
+    'Package.swift': '.package(url: "https://github.com/apple/swift-crypto.git")',
+    'Package.resolved': '{"identity":"swift-nio-ssl"}',
+    'CMakeLists.txt': 'find_package(OpenSSL REQUIRED)',
+    'conanfile.txt': 'libsodium/1.0',
+    'vcpkg.json': '{"dependencies":["mbedtls"]}',
+    '.terraform.lock.hcl': 'provider "registry.terraform.io/hashicorp/tls" {',
+    'Chart.lock': '- name: cert-manager',
+    'deploy.yaml': 'type: kubernetes.io/tls',
+    'other.yaml': 'type: kubernetes.io/basic-auth',
+    'other.csproj': 'SSH.NET.Tests',
+    'composer.json': 'firebase/php-jwt-extra',
+  });
+  const result = scan(root);
+  assert.deepEqual(result.candidates.filter((c) => c.library).map((c) => c.library).sort(), [
+    'BouncyCastle.Cryptography', 'SSH.NET', 'Microsoft.IdentityModel.Tokens', 'firebase/php-jwt', 'swift-crypto',
+    'swift-nio-ssl', 'openssl', 'libsodium', 'mbedtls', 'hashicorp/tls', 'cert-manager',
+  ].sort());
+  assert.ok(patternsAt(result, 'deploy.yaml').includes('kubernetes-tls'));
+  assert.deepEqual(patternsAt(result, 'other.yaml'), []);
+});
+
+test('counts skipped general searches by line and lists each affected file once', () => {
+  const long = ' '.repeat(4001);
+  const result = scan(tree({ 'bundle.js': long + 'RSA\n' + long + 'ECDH', 'package.json': long + '"jose"' }));
+  assert.equal(result.stats.skipped_long_lines, 3);
+  assert.deepEqual(result.stats.long_line_files.sort(), ['bundle.js', 'package.json']);
+  assert.deepEqual(patternsAt(result, 'bundle.js'), []);
+  assert.deepEqual(patternsAt(result, 'package.json'), ['crypto-library']);
+});

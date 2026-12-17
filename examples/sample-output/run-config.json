@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "scope": ["product", "cloud_infrastructure", "vendors"],
+  "live_observation": true,
+  "local_execution": false,
+  "remediation": "ask_after_report"
+}

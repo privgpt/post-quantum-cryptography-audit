@@ -50,7 +50,9 @@ Four parts of this skill are adapted from Factory's internal security-priorities
 
 ## Copyright
 
-Except for the Cloudflare notice reproduced above, this repository is Copyright (c) 2026 The San Francisco AI Factory Inc., released under the MIT License in [LICENSE](LICENSE).
+Except for the Cloudflare notice reproduced above, the original [Factory AI project](https://github.com/Factory-AI/migrate-post-quantum) is Copyright (c) 2026 The San Francisco AI Factory Inc., released under the MIT License in [LICENSE](LICENSE).
+
+Modifications and additions are Copyright (c) 2026 PrivGPT under the same MIT License. PrivGPT contributed verification and merge safeguards, scoped run controls, audit comparisons, scanner coverage, CBOM updates, tests and evaluation tooling. Factory AI and Cloudflare have no implied affiliation with or endorsement of this version.
 
 ## Standards and formats
 

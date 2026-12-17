@@ -6,16 +6,15 @@
  *
  *   node export-cbom.cjs <findings.json> --out <cbom.json> [--name <system name>]
  *
- * Confirmed records become cryptographic-asset components, one per distinct
+ * Active confirmed records become cryptographic-asset components, one per distinct
  * algorithm, with every place it is used listed under evidence.occurrences.
- * Vendor records are also listed as services. needs_validation and rejected
+ * Vendor records are also listed as services. Remediated and unconfirmed
  * records are left out: a CBOM states what is known.
  */
 
 const crypto = require('crypto');
-const fs = require('fs');
 const path = require('path');
-const { parseArgs, readJson } = require('./pqm-lib.cjs');
+const { parseArgs, readJson, runCli, writeJson } = require('./pqm-lib.cjs');
 const { validateFindings } = require('./validate-findings.cjs');
 
 const PRIMITIVE = {
@@ -41,6 +40,7 @@ const CRYPTO_FUNCTIONS = {
 };
 
 // NIST security categories stated in FIPS 203 and FIPS 204.
+/** @type {Array<[RegExp, number]>} */
 const PQ_LEVELS = [
   [/ML-?KEM-?512/i, 1],
   [/ML-?KEM-?768/i, 3],
@@ -68,6 +68,12 @@ function quantumLevel(asset) {
 
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+// The readable prefix alone loses case and punctuation. Hash the original tuple.
+function reference(parts) {
+  const digest = crypto.createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+  return `${slug(parts.join('-')).slice(0, 80)}-${digest.slice(0, 24)}`;
+}
+
 function occurrence(record, item) {
   const prefix = record.scope.kind === 'repository' && !item.repository ? record.scope.name : item.repository;
   const location = item.kind === 'source' || item.kind === 'config' ? [prefix, item.ref].filter(Boolean).join(':') : item.ref;
@@ -78,11 +84,13 @@ function occurrence(record, item) {
 }
 
 function exportCbom(findings, options = {}) {
-  const confirmed = findings.filter((record) => record.verdict === 'confirmed');
+  const allConfirmed = findings.filter((record) => record.verdict === 'confirmed');
+  const confirmed = allConfirmed.filter((record) => record.remediation_status !== 'remediated');
   const components = new Map();
   for (const record of confirmed) {
     const { asset } = record;
-    const key = [asset.family, asset.algorithm, asset.parameters || '', asset.function].join('|');
+    const identity = [asset.family, asset.algorithm, asset.parameters || '', asset.key_bits ?? null, asset.function];
+    const key = JSON.stringify(identity);
     let component = components.get(key);
     if (!component) {
       const algorithmProperties = { primitive: primitiveFor(asset), cryptoFunctions: CRYPTO_FUNCTIONS[asset.function] || ['unknown'] };
@@ -91,7 +99,7 @@ function exportCbom(findings, options = {}) {
       if (level !== undefined) algorithmProperties.nistQuantumSecurityLevel = level;
       component = {
         type: 'cryptographic-asset',
-        'bom-ref': `crypto/algorithm/${slug(key)}`,
+        'bom-ref': `crypto/algorithm/${reference(identity)}`,
         name: asset.algorithm,
         cryptoProperties: { assetType: 'algorithm', algorithmProperties },
         evidence: { occurrences: [] },
@@ -108,13 +116,14 @@ function exportCbom(findings, options = {}) {
       { name: `migrate-post-quantum:severity:${record.fingerprint}`, value: record.severity.level },
     );
     component.properties.push({ name: `migrate-post-quantum:evidence-level:${record.fingerprint}`, value: record.evidence_level });
+    if (asset.key_bits) component.properties.push({ name: `migrate-post-quantum:key-bits:${record.fingerprint}`, value: String(asset.key_bits) });
     if (record.blast_radius) component.properties.push({ name: `migrate-post-quantum:blast-radius:${record.fingerprint}`, value: record.blast_radius.reach });
     if (asset.protocol) component.properties.push({ name: `migrate-post-quantum:protocol:${record.fingerprint}`, value: asset.protocol });
   }
 
   const services = new Map();
   for (const record of confirmed.filter((item) => item.scope.kind === 'vendor')) {
-    const ref = `vendor/${slug(record.scope.name)}`;
+    const ref = `vendor/${reference([record.scope.name])}`;
     const service = services.get(ref) || { 'bom-ref': ref, name: record.scope.name, properties: [] };
     service.properties.push({ name: 'migrate-post-quantum:fingerprint', value: record.fingerprint });
     services.set(ref, service);
@@ -131,12 +140,15 @@ function exportCbom(findings, options = {}) {
       component: { type: 'application', 'bom-ref': 'audited-system', name: options.name || 'audited system' },
       properties: [
         { name: 'migrate-post-quantum:confirmed-records', value: String(confirmed.length) },
-        { name: 'migrate-post-quantum:omitted-unconfirmed-records', value: String(findings.length - confirmed.length) },
+        { name: 'migrate-post-quantum:omitted-unconfirmed-records', value: String(findings.length - allConfirmed.length) },
+        { name: 'migrate-post-quantum:omitted-remediated-records', value: String(allConfirmed.length - confirmed.length) },
       ],
     },
     components: [...components.values()].sort((a, b) => (a['bom-ref'] < b['bom-ref'] ? -1 : 1)),
   };
   if (services.size > 0) bom.services = [...services.values()];
+  const refs = [bom.metadata.component, ...bom.components, ...services.values()].map((item) => item['bom-ref']);
+  if (new Set(refs).size !== refs.length) throw new Error('Duplicate CycloneDX bom-ref');
   return bom;
 }
 
@@ -166,11 +178,11 @@ function main(argv) {
   }
   const bom = exportCbom(findings, { name: args.flags.name });
   const out = path.resolve(args.flags.out);
-  fs.writeFileSync(out, `${JSON.stringify(bom, null, 2)}\n`);
+  writeJson(out, bom);
   console.log(`${out}: ${bom.components.length} cryptographic asset(s) from ${bom.metadata.properties[0].value} confirmed record(s)`);
   return 0;
 }
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
+if (require.main === module) runCli(main);
 
-module.exports = { exportCbom };
+module.exports = { main, exportCbom };

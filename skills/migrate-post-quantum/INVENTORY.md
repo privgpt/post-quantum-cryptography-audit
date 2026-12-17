@@ -35,7 +35,8 @@ Every unit agent receives, in this order:
    use it instead of scanning again, and read only the candidates in your unit:
    a repository unit takes the code, a system unit takes deployment, CI and
    release files, a dependency unit takes manifests and lock files.
-   Read the summary, including the "Not read" line. The candidates are places to
+   Read the summary, including the "Not read" line. Review stats.long_line_files
+   and report gaps from skipped long lines. The candidates are places to
    read. They are not findings, and a clean scan is not a clean unit. Few
    candidates in a tree that talks to the network or publishes releases means
    the cryptography is delegated (to a runtime, a library default, a hosted
@@ -227,9 +228,11 @@ Per verdict:
 | `on_by_default` | optional, used for ranking | optional | not allowed in practice |
 | `reason` | not allowed | not allowed | required |
 
+For observation flags on checks and evidence follow [RUN-CONTROLS.md](RUN-CONTROLS.md).
+
 Evidence kinds: `source` (repository-relative path and line), `config` (path or resource identifier), `observation` (what a read-only command showed, with `method` holding the exact command, `observed_at`, and `live`), `document` (a public URL and retrieval date), `internal_document` (an internal runbook, wiki page, architecture document or ticket: its title or location in `ref`, and the date you read it), `attestation` (who answered and when).
 
-`observation` covers two cases, told apart by `live`. A command against a running system (a handshake, a cloud describe call, a DNS query, a read through a tool connector) has `"live": true`; it is allowed only when the run enabled live observation, and it stays inside the hard limits in [SKILL.md](SKILL.md#safety-rules). A read-only command against material you were already given, such as `git cat-file -p <tag>` to see a signature header, has `"live": false` and needs none; put the object or resource it read in `ref`. Never run a command that fetches from a remote, contacts a key server or invokes a signing key.
+`observation` covers two cases, told apart by `live`. A command against a running system (a handshake, a cloud describe call, a DNS query, a read through a tool connector) has `"live": true`; it is allowed only when the run enabled live observation, and it stays inside the hard limits in [SKILL.md](SKILL.md#safety-rules). A read-only command against material you were already given, such as `git cat-file -p <tag>` to see a signature header, has `"live": false, "local_execution": false`; put the object or resource it read in `ref`. Never run a command that fetches from a remote, contacts a key server or invokes a signing key.
 
 The `evidence_level` follows from the evidence, and the validator checks it:
 

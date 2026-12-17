@@ -2,7 +2,7 @@
 
 ## Reporting a problem in this skill
 
-If you find a way the skill or its scripts could cause harm, for example leaking secret material into output, changing something during an audit, merging or touching keys or production, or mishandling crafted input, please report it privately by email to <security@factory.com>. Please do not open a public issue for it.
+If you find a way the skill or its scripts could cause harm, for example leaking secret material into output, changing something during an audit, merging or touching keys or production, or mishandling crafted input, use the PrivGPT repository’s Security tab and select **Report a vulnerability** if available. Otherwise contact a PrivGPT maintainer privately through a verified channel. Keep the report out of public issues. For a problem in the original Factory AI version, follow its [upstream reporting policy](https://github.com/Factory-AI/migrate-post-quantum/blob/main/SECURITY.md).
 
 Wrong or outdated cryptographic guidance is not secret: open a normal issue with the source that shows the correct statement.
 
@@ -12,7 +12,7 @@ The output of this skill describes where your organization's cryptography is wea
 
 ## What the skill is designed not to do
 
-- It does not read, print or store private keys, passwords or tokens.
+- Agents must avoid secret values. The scanner skips known secret filenames but reads other files into memory. Embedded secrets, unusual filenames and opt-in excerpts can escape detection. Restrict access to inputs and outputs, and report accidental exposure privately.
 - It does not change anything during an audit.
 - Live observation and local builds and runs (area G) are off by default. When explicitly enabled in the setup interview or `strategy.md`, live observation is read-only and inside fixed limits: no load, no scanning of address ranges, no authentication attempts, only systems the organization owns or uses.
 - It does not contact vendors, beyond one ordinary TLS handshake with a public endpoint the organization already uses (when live observation is enabled).

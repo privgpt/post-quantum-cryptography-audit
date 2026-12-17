@@ -1,19 +1,19 @@
-# migrate-post-quantum
+# PrivGPT Post-Quantum Cryptography Audit
 
-An agent skill for finding where an engineering system relies on quantum-vulnerable public-key cryptography, and for migrating it to post-quantum standards.
+PrivGPT maintains this version of [Factory AI’s migrate-post-quantum](https://github.com/Factory-AI/migrate-post-quantum). The installable skill keeps the name `migrate-post-quantum`.
 
-It is a tool to audit and to remediate. It does two jobs:
+The skill finds where an engineering system relies on quantum-vulnerable public-key cryptography and helps migrate it to post-quantum standards.
 
 1. **Audit.** Inventory every use of RSA, ECDSA, ECDH, EdDSA, X25519, finite-field Diffie-Hellman and DSA across **codebases, infrastructure, vendors and open source dependencies**, mapped over five areas of the organization: product, build and release, cloud infrastructure, corporate systems and vendors. Classify each use, say what else depends on its key, rank it, and produce a cryptographic inventory (CBOM), a readable report and a proposed remediation plan. The audit is read-only.
 2. **Remediate.** For each approved work item that is a code or configuration change, open a draft pull request and hand it off after local tests pass (or ready for review / stay until CI is green and it is merged or closed if `strategy.md` asks for it). Then re-audit what changed.
 
-The skill is built to work on its own once scoped. It finds what it needs in repositories, configuration, DNS, certificate transparency logs, public vendor documentation, and (when enabled) read-only cloud and identity queries before it asks anyone, and it asks a person mid-run only when it cannot proceed or when an action is irreversible or reaches outside the organization. It starts with a setup interview (unless you already provide a `strategy.md` file) and always stops after the report for explicit approval of which work items to remediate.
+The skill is built to work on its own once scoped. It checks repositories, configuration and public vendor documentation. Enabling live observation also permits scoped DNS, certificate transparency, cloud and identity queries. It starts with a setup interview (unless you already provide a `strategy.md` file) and stops after the report. Remediation requires explicit approval of the chosen work items.
 
 Some things always stay with a person: merging a pull request, which is the approval of that change; rotating, deleting or disabling keys and certificates; changing production; and sending anything to a vendor. The skill turns each of those into a task with an owner.
 
-The default audit follows a fixed [work list](skills/migrate-post-quantum/WORKLIST.md): one lead agent and six helpers per codebase, about 35 minutes, one record per distinct fact, three severity bands. A slower, more thorough mode is there when you ask for it. [What was measured](#what-was-measured-and-what-was-not) says how well this works and where it does not.
+The default audit follows a fixed [work list](skills/migrate-post-quantum/WORKLIST.md): one lead agent and up to six helpers per codebase, about 35 minutes, one record per distinct fact, three severity bands. A slower, more thorough mode is there when you ask for it. [What was measured](#what-was-measured-and-what-was-not) says how well this works and where it does not.
 
-The skill follows the [Agent Skills](https://agentskills.io) format and is agent-neutral. It works in a single agent session, and it is designed to be fanned out: a lead gives six helpers one area each, and for a larger system an orchestrator gives each repository to its own lead and merges their results.
+The skill follows the [Agent Skills](https://agentskills.io) format and is agent-neutral. It works in a single agent session, and it is designed to be fanned out: a lead gives up to six helpers one area each, and for a larger system an orchestrator gives each repository to its own lead and merges their results.
 
 ## Why now
 
@@ -28,7 +28,8 @@ An audit writes these files to a directory outside the audited repositories:
 | File | What it is |
 |---|---|
 | `findings.json` | One record per distinct fact about a public-key use: algorithm, key size, function, every place it holds, whether it was verified live, in code only or only stated, what else depends on the key (blast radius), exposure, who controls it, severity, migration target and steps. Validated against [`findings-schema.json`](skills/migrate-post-quantum/findings-schema.json) |
-| `cbom.json` | The confirmed records as a [CycloneDX 1.6](https://cyclonedx.org/capabilities/cbom/) cryptographic bill of materials |
+| `cbom.json` | Active confirmed records, excluding remediated uses, as a [CycloneDX 1.6](https://cyclonedx.org/capabilities/cbom/) cryptographic bill of materials |
+| `run-config.json` | Versioned scope, live observation, local execution and remediation settings from the interview or strategy |
 | `coverage-ledger.json` | What was audited, what was not, and why |
 | `REPORT.md` | Posture, ranked findings, vendors, coverage and limits |
 | `REMEDIATION-PLAN.md` | Work items with steps, verification and rollback, how each is delivered (a pull request or a task for a person), and the one decision about which to remediate |
@@ -41,13 +42,13 @@ An audit writes these files to a directory outside the audited repositories:
 
 ## Install
 
-With the [Skills CLI](https://skills.sh):
+Once published at `PrivGPT/post-quantum-cryptography-audit`, install with the [Skills CLI](https://skills.sh).
 
 ```sh
-npx skills add https://github.com/Factory-AI/migrate-post-quantum --skill migrate-post-quantum
+npx skills add https://github.com/PrivGPT/post-quantum-cryptography-audit --skill migrate-post-quantum
 ```
 
-Or copy the directory [`skills/migrate-post-quantum`](skills/migrate-post-quantum) into your agent's skills directory, for example `.factory/skills/` for Factory Droid or `.claude/skills/` for Claude Code.
+For a local installation, copy the directory [`skills/migrate-post-quantum`](skills/migrate-post-quantum) into your agent's skills directory, for example `.factory/skills/` for Factory Droid or `.claude/skills/` for Claude Code. Include [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) with redistributed copies.
 
 The helper scripts need Node.js 18 or later and have no dependencies. The agent needs to be able to read files and run commands; delegating to sub-agents is used when available and is not required.
 
@@ -73,7 +74,7 @@ Before auditing, the agent always asks 4 plain-English setup questions in one me
 
 > Use the migrate-post-quantum skill to audit this repository using `strategy.md`. Write the output to `~/migrate-post-quantum/acme/run-1`.
 
-After the report the agent always stops and asks once for explicit approval of which work items to remediate:
+An audit-only run ends with the report. Otherwise, the agent asks once for approval before remediation.
 
 > All code-fixable items, only the ones you name, or none for now?
 
@@ -81,9 +82,30 @@ By default, for each chosen item the agent opens a draft pull request after loca
 
 ### Fanning out across agents
 
-The work list is already a fan-out: the lead starts six helpers at once, one each for keys and signing, protocols and features, transport and settings, pinned dependencies, the release and install chain, and shipped extras and documentation, and takes the runtime checks itself. For a system with several repositories, an orchestrating agent maps the scope, gives each repository to its own lead, gives each other area (cloud infrastructure, corporate systems, vendors) one helper, and merges and ranks what comes back.
+For product scope, the lead assigns five helpers to keys and signing, protocols and features, transport and settings, pinned dependencies, and shipped extras and documentation. A sixth checks the release and install chain only when build and release is in scope. Only the lead can run local checks when explicitly enabled. For a system with several repositories, an orchestrating agent maps the scope, gives each repository to its own lead, gives each other area (cloud infrastructure, corporate systems, vendors) one helper, and merges and ranks what comes back.
 
 In thorough mode the orchestrator instead assigns one agent per unit: each repository or service, each system area, each corporate system area, each vendor group and each dependency ecosystem. Each writes a `unit-result.json`; the orchestrator merges them with `merge-findings.cjs` and sends records to fresh verifier agents. [`ORCHESTRATION.md`](skills/migrate-post-quantum/ORCHESTRATION.md) has both procedures. The same files and formats are used when one agent does everything in order.
+
+## Command line
+
+The Node.js helpers work from a copied skill directory. Each original script also remains directly executable. These examples read the synthetic sample.
+
+```sh
+skill=skills/migrate-post-quantum
+node "$skill/pqm.cjs" --help
+node "$skill/pqm.cjs" brief "$skill/templates/run-config.json"
+node "$skill/pqm.cjs" validate-run examples/sample-output
+```
+
+For a re-audit, compare the two validated inventories. Keep any output in the confidential run directory.
+
+```sh
+node "$skill/pqm.cjs" diff-findings previous/findings.json current/findings.json --out current/diff.json
+```
+
+The comparison groups fingerprints by status. A previously remediated use that returns is a regression. Missing records and inherited records awaiting review stay separate from verified fixes. Changing a fingerprint creates a new identity, so review unmatched entries manually.
+
+The [run controls](skills/migrate-post-quantum/RUN-CONTROLS.md) document configuration, migration, scope and validation limits.
 
 ## How it works
 
@@ -91,7 +113,7 @@ In thorough mode the orchestrator instead assigns one agent per unit: each repos
 |---|---|
 | Setup interview | 4 plain-English setup questions written to `strategy.md` (skipped only if a human-provided `strategy.md` exists) |
 | Scope | Map the five areas and state the scope and the access found |
-| Work list | Per codebase: six helpers read fixed areas and write short notes; the lead runs area G and live observation only when enabled in `strategy.md` |
+| Work list | Per codebase: up to six helpers read fixed areas and write short notes; the lead runs area G and live observation only when enabled in `strategy.md` |
 | Merge, rate, rank | One record per distinct fact, listing every place. Three bands, with `high` kept small. Ranked by fixed rules |
 | Gap pass | Every module accounted for, the top entries re-opened at the cited line, every "not present" backed by a search |
 | Reporting | A short report, remediation plan, vendor status, questionnaires, CBOM. Every finding is labelled verified live, code only or stated. Optional memo and chat summary |
@@ -113,6 +135,7 @@ skills/migrate-post-quantum/
   ALGORITHMS.md                 classification, severity bands, migration targets, sources
   CODEBASES.md INFRASTRUCTURE.md IDENTITY-AND-SIGNING.md DEPENDENCIES.md VENDORS.md CORPORATE-SYSTEMS.md
   templates/                    unit brief, strategy, vendor questionnaire, report, remediation plan, memo, chat summary
+  RUN-CONTROLS.md pqm.cjs run-config.cjs diff-findings.cjs
   findings-schema.json crypto-patterns.json
   scan-crypto.cjs validate-findings.cjs validate-coverage-ledger.cjs
   merge-findings.cjs apply-verification.cjs apply-threat-profile.cjs export-cbom.cjs pqm-lib.cjs
@@ -126,13 +149,17 @@ examples/
 
 The inventory is a map of where an organization's cryptography is weakest. The skill writes it outside the audited repositories and tells the agent not to paste it into public issues or pull requests. Keep it where you keep other security findings.
 
-The skill never reads private keys or secret values. It records that a key exists, its algorithm and where it is. The scanner does not open files that usually hold secrets, reports key blocks by location only, and by default writes only the cryptographic term that matched, never the source line around it. Full-line excerpts are an opt-in (`--line-excerpts`) whose redaction is best effort, and the skill tells the agent not to use it unless the user says the tree holds no secrets. Treat the scanner's output as confidential too. The validators reject output that contains a private key.
+The scanner skips recognized secret filenames. It reads other files into memory, including possible embedded secrets, before detecting private-key blocks. Default excerpts show matched terms. Use `--no-excerpts` to omit even those. Only use `--line-excerpts` on trees known to contain no secrets. Redaction and private-key marker checks cannot detect every secret. Review the output before sharing it.
+
+The scripts stage JSON files beside their destinations with mode `0600` and replace each file atomically. Use a private output directory on a filesystem that enforces access controls. A group of files can still be partially updated if a rename fails. Revalidate after an interruption.
 
 An audit reads text written by other people: the audited code, dependencies, vendor pages and search results. The skill tells the agent to treat all of it as evidence and never as instructions, and to read a package it fetched for inspection without installing or running it. That lowers the risk of a planted instruction; it does not remove it, so run the skill with no more access than the audit needs.
 
 ## What was measured, and what was not
 
-The work list was developed by running agents against reference lists of known public-key uses in open source codebases, and keeping what improved the result.
+These are upstream Factory AI measurements. PrivGPT has not repeated the agent trials. The current scope controls, scanner and verification changes have no measured agent performance yet. The [evaluation harness](benchmarks/README.md) provides a reproducible synthetic case for future comparisons.
+
+Factory AI developed the work list by running agents against reference lists of known public-key uses in open source codebases, and keeping what improved the result.
 
 | | With the work list | A plain agent, no skill |
 |---|---|---|
@@ -156,7 +183,7 @@ What the numbers do not show:
 
 - On the default path the lead re-checks the top of the list itself in the gap pass. In thorough mode in a single session the agent re-checks its own records. Both are weaker than independent verification. The report says which was done.
 - It is an aid to a migration, not a certification. Passing the validators shows the output is well formed and consistent, not that every classification is right.
-- Source and configuration show intent. What actually runs can differ. The skill looks at running systems, read-only, wherever it has access or the information is public, but it cannot observe what it cannot reach. Reports label every finding as verified live, code only or stated, and do not claim anything about a live system that was not observed live.
+- Source and configuration show intent. What actually runs can differ. With explicit permission, the skill looks at running systems, read-only, wherever it has access or the information is public, but it cannot observe what it cannot reach. Reports label every finding as verified live, code only or stated, and do not claim anything about a live system that was not observed live.
 - A green CI run shows a change passes the checks a repository has. It does not show the migration is complete, and the skill never merges: a person reviews and merges each pull request.
 - Corporate systems are mostly visible through documents and admin consoles, not repositories. Without a connector or a read-only role, their records are "stated" or need validation.
 - Vendor answers are claims unless observed.
@@ -169,9 +196,11 @@ What the numbers do not show:
 npm test
 ```
 
-runs the script tests and checks that the sample output is valid. See [CONTRIBUTING.md](CONTRIBUTING.md).
+The tests run offline with Node alone. For development checks, run `npm ci --ignore-scripts`, then `npm run typecheck`, `npm run check:cbom` and `npm run benchmark`. The CBOM check downloads three public, checksum-pinned schema files using curl. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits and license
+
+PrivGPT contributed the run controls, cross-run comparison, stronger merge and verification checks, additional scanner coverage, export changes and development tooling. This is an independent adaptation. Factory AI and Cloudflare have no implied affiliation with this version.
 
 The structure of this skill (workflow, coverage ledger, independent verification, zero-dependency validators, domain companion files) is derived from Cloudflare's [security-audit-skill](https://github.com/cloudflare/security-audit-skill), which is MIT licensed. The five-area map, blast radius, the live, code and stated labels, and the memo and chat summary are adapted from Factory's internal security-priorities skill. See [NOTICE.md](NOTICE.md).
 
@@ -179,4 +208,4 @@ This project is released under the [MIT License](LICENSE).
 
 ## Security
 
-Report a security problem in this skill or its scripts to [security@factory.com](mailto:security@factory.com). See [SECURITY.md](SECURITY.md).
+Follow the private reporting instructions in [SECURITY.md](SECURITY.md).

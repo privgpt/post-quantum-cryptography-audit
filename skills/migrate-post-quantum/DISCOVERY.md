@@ -59,7 +59,7 @@ Ask these 4 questions verbatim (or preserving their exact options, defaults, and
 - **Threat profile and ranking:** use `accelerated` and `default` in-band ranking; state this in the report.
 - **Hybrid vs. pure post-quantum:** always hybrid first (add the new algorithm alongside the existing one).
 - **Audit depth:** standard `worklist` path unless the user's prompt explicitly asks for "thorough", "deep", or "exhaustive".
-- **Vendors:** list any vendors found and draft questionnaires; do not ask up front.
+- **Vendors:** record incidental vendor names as scope gaps and draft questionnaires only when vendors are in scope; do not ask up front.
 - **Dependency upgrades:** ask when the user picks fixes after the report, not up front.
 - **Pull request mode:** `draft` and `open and hand off` stay the default; a user can still request ready-for-review pull requests or staying with open pull requests in free text or a provided `strategy.md`.
 
@@ -67,7 +67,7 @@ Write the answers and fixed defaults to `<output-dir>/strategy.md` from [templat
 
 ## Find it before you ask
 
-Before any question to a person, and throughout discovery, look in the places that already hold the answer:
+After setup, look only in approved areas. Use live APIs, DNS and certificate transparency only when live observation is enabled. Apply [the run controls](RUN-CONTROLS.md) to every discovery assignment.
 
 | What you need | Where to look |
 |---|---|

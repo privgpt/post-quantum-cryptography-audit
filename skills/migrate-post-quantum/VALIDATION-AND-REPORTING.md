@@ -76,7 +76,7 @@ Return exactly one JSON object and no other text:
   ],
   "missed": [ { "unit": "<coverage_id>", "where": "...", "what": "..." } ]
 }
-A replacement keeps the fingerprint unless the locator or algorithm in it was wrong.
+A replacement preserves found_by and also_found_by. Keep the fingerprint unless the locator or algorithm was wrong. A new fingerprint must be unused.
 ```
 
 The verifier's result is saved as `verification/<verifier-id>.json`. In a single session, follow [ORCHESTRATION.md](ORCHESTRATION.md#single-session-procedure).
@@ -123,11 +123,11 @@ The parent, and only the parent, now edits `findings.json`:
    node <skill-dir>/export-cbom.cjs <output-dir>/findings.json --out <output-dir>/cbom.json --name "<system name>"
    ```
 
-   `cbom.json` is a CycloneDX 1.6 document. Each distinct algorithm is a `cryptographic-asset` component; each place it is used is an entry under `evidence.occurrences`, and each record's fingerprint is kept as a property so the CBOM traces back to `findings.json`. Only `confirmed` records are exported; the count of omitted records is in the metadata. Vendors with confirmed records also appear under `services`.
+   `cbom.json` is a CycloneDX 1.6 document. Each distinct algorithm is a `cryptographic-asset` component; each place it is used is an entry under `evidence.occurrences`, and each record's fingerprint is kept as a property so the CBOM traces back to `findings.json`. Only active `confirmed` records are exported. Remediated records remain in the audit history. The count of omitted records is in the metadata. Vendors with confirmed records also appear under `services`.
 
 After this step, do not run `merge-findings.cjs` over `findings.json` again in this run: it rebuilds the file from the unit results and would discard the consolidation. If a late unit result arrives, merge it into a separate file, have its records verified, add them to `findings.json`, and then repeat steps 3 to 7 (links, threat profile, ledger, validation, export). The threat profile script skips records it already adjusted.
 
-Set `run_status` to `complete` only when every unit has a final status, every record that required verification has `verified_by` (thorough path) or the gap pass is done (work list path), there are no open conflicts, and both validators pass. Otherwise set `incomplete` with the reason.
+Follow [RUN-CONTROLS.md](RUN-CONTROLS.md) and run `node <skill-dir>/pqm.cjs validate-run <output-dir>` with the proposed status before reporting. Set `run_status` to `complete` only when every unit has a final status, every record that required verification has `verified_by` (thorough path) or the gap pass is done (work list path), there are no open conflicts, and all validators pass. Otherwise set `incomplete` with the reason.
 
 ### Phase 5: Report
 

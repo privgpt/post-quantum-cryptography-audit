@@ -19,8 +19,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const { parseArgs, readJson } = require('./pqm-lib.cjs');
-const { validateFindings, validateUnitResult } = require('./validate-findings.cjs');
+const { writeJsonFiles, parseArgs, readJson, runCli } = require('./pqm-lib.cjs');
+const { evidenceLevel, validateFindings, validateUnitResult } = require('./validate-findings.cjs');
 const { validateLedger } = require('./validate-coverage-ledger.cjs');
 
 function collectFiles(inputs) {
@@ -43,13 +43,13 @@ function collectFiles(inputs) {
   return [...new Set(files)];
 }
 
-const evidenceKey = (item) => JSON.stringify([item.kind, item.repository || '', item.ref, item.line || 0]);
+const evidenceKey = (item) => JSON.stringify(item, Object.keys(item).sort());
 
 function sameClassification(a, b) {
   if (a.verdict !== b.verdict) return false;
   const left = a.asset || {};
   const right = b.asset || {};
-  return left.family === right.family && left.function === right.function && left.quantum_status === right.quantum_status;
+  return ['family', 'algorithm', 'parameters', 'key_bits', 'function', 'quantum_status'].every((key) => left[key] === right[key]);
 }
 
 function mergeInto(base, extra) {
@@ -59,6 +59,9 @@ function mergeInto(base, extra) {
       base.evidence.push(item);
       seen.add(evidenceKey(item));
     }
+  }
+  if (base.verdict !== 'rejected' && (base.evidence_level || extra.evidence_level)) {
+    base.evidence_level = evidenceLevel(base.evidence);
   }
   const others = new Set(base.also_found_by || []);
   for (const agent of [extra.found_by, ...(extra.also_found_by || [])]) {
@@ -82,35 +85,40 @@ function merge(results, prior = []) {
     const existing = byFingerprint.get(fp);
     if (!existing) {
       byFingerprint.set(fp, { record: structuredClone(record), source });
-    } else if (sameClassification(existing.record, record)) {
+    } else if (sameClassification(existing.record, record)
+        && existing.record.severity?.level === record.severity?.level
+        && existing.record.provisional_band === record.provisional_band
+        && existing.record.remediation_status === record.remediation_status) {
       mergeInto(existing.record, record);
     } else {
       conflicted.add(fp);
       byFingerprint.delete(fp);
       conflicts.push({
         fingerprint: fp,
-        reason: 'agents disagree on verdict, family, function or quantum_status',
+        reason: 'agents disagree on verdict, asset, severity or remediation status',
         records: [{ source: existing.source, record: existing.record }, { source, record }],
       });
     }
   };
-  for (const { file, result } of results) for (const record of result.findings) add(record, file);
-  // A prior record that the current run re-reported keeps its remediation state;
-  // one that was not re-reported is carried over whole for the parent to re-check.
+  // Choose the same primary source regardless of CLI argument order.
+  const ordered = [...results].sort((a, b) => a.file.localeCompare(b.file));
+  for (const { file, result } of ordered) for (const record of result.findings) add(record, file);
+  // Keep ongoing work. A new open observation supersedes a prior verified fix.
+  // Flag inherited records for the parent to check before declaring completion.
   for (const record of prior) {
     const current = byFingerprint.get(record.fingerprint);
     if (current) {
       const fresh = current.record;
-      if (fresh.remediation_status === 'open' && record.remediation_status && sameClassification(fresh, record)) {
+      if (fresh.remediation_status === 'open' && record.remediation_status && record.remediation_status !== 'remediated' && sameClassification(fresh, record)) {
         fresh.remediation_status = record.remediation_status;
         if (record.remediation_evidence) fresh.remediation_evidence = record.remediation_evidence;
       }
     } else if (!conflicted.has(record.fingerprint)) {
-      byFingerprint.set(record.fingerprint, { record: structuredClone(record), source: 'prior' });
+      byFingerprint.set(record.fingerprint, { record: { ...structuredClone(record), carried_forward: true }, source: 'prior' });
     }
   }
   const findings = [...byFingerprint.values()].map((entry) => entry.record).sort((a, b) => (a.fingerprint < b.fingerprint ? -1 : 1));
-  const uncovered = results.flatMap(({ file, result }) => (result.uncovered || []).map((item) => ({ ...item, reported_by: result.agent_id, source: file })));
+  const uncovered = ordered.flatMap(({ file, result }) => (result.uncovered || []).map((item) => ({ ...item, reported_by: result.agent_id, source: file })));
   return { findings, conflicts, uncovered };
 }
 
@@ -146,10 +154,6 @@ function updateLedger(ledger, results, findings) {
   return errors;
 }
 
-function writeJson(file, value) {
-  fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
-}
-
 function main(argv) {
   let args;
   try {
@@ -180,6 +184,7 @@ function main(argv) {
     return 2;
   }
   const inputErrors = [];
+  if (args.flags.ledger) inputErrors.push(...validateLedger(ledger));
   for (const { file, result } of results) {
     for (const message of validateUnitResult(result)) inputErrors.push(`${file}: ${message}`);
   }
@@ -191,6 +196,11 @@ function main(argv) {
   }
 
   const { findings, conflicts, uncovered } = merge(results, prior);
+  const mergedErrors = validateFindings(findings);
+  if (mergedErrors.length) {
+    console.error('Merged findings are invalid. Nothing written.', ...mergedErrors.slice(0, 10));
+    return 1;
+  }
   const out = path.resolve(args.flags.out);
   const outDir = path.dirname(out);
 
@@ -204,14 +214,15 @@ function main(argv) {
     }
   }
 
-  writeJson(out, findings);
-  if (ledger) writeJson(path.resolve(args.flags.ledger), ledger);
   const conflictFile = path.join(outDir, 'merge-conflicts.json');
   const uncoveredFile = path.join(outDir, 'uncovered.json');
-  if (conflicts.length > 0) writeJson(conflictFile, conflicts);
-  else if (fs.existsSync(conflictFile)) fs.rmSync(conflictFile);
-  writeJson(uncoveredFile, uncovered);
-
+  /** @type {Array<[string, unknown]>} */
+  const outputs = [[out, findings], [uncoveredFile, uncovered]];
+  if (ledger) outputs.push([args.flags.ledger, ledger]);
+  if (conflicts.length) outputs.push([conflictFile, conflicts]);
+  else if (outputs.some(([file]) => path.resolve(file) === conflictFile)) throw new Error('Reserved conflict output path');
+  writeJsonFiles(outputs);
+  if (!conflicts.length) fs.rmSync(conflictFile, { force: true });
   console.log(`Merged ${files.length} unit result(s) into ${out}: ${findings.length} record(s), ${uncovered.length} uncovered item(s), ${conflicts.length} conflict(s).`);
   if (conflicts.length > 0) {
     console.error(`Conflicts written to ${conflictFile}. Settle each one with a fresh verifier, then re-run the merge.`);
@@ -220,6 +231,6 @@ function main(argv) {
   return 0;
 }
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
+if (require.main === module) runCli(main);
 
-module.exports = { merge, updateLedger };
+module.exports = { main, merge, updateLedger };

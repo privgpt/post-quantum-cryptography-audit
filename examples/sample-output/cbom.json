@@ -26,13 +26,17 @@
       {
         "name": "migrate-post-quantum:omitted-unconfirmed-records",
         "value": "3"
+      },
+      {
+        "name": "migrate-post-quantum:omitted-remediated-records",
+        "value": "0"
       }
     ]
   },
   "components": [
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/ecdh-ecdh-p-256-ephemeral-sender-static-recipient-with-hkdf-sha-256-and-aes-256-gcm-p-256-public-key-encryption",
+      "bom-ref": "crypto/algorithm/ecdh-ecdh-p-256-ephemeral-sender-static-recipient-with-hkdf-sha-256-and-aes-256--5ee00a052f98ab9e38ab999b",
       "name": "ECDH P-256 (ephemeral sender, static recipient) with HKDF-SHA-256 and AES-256-GCM",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -82,6 +86,10 @@
           "value": "code"
         },
         {
+          "name": "migrate-post-quantum:key-bits:repo:parcel-api:public-key-encryption:ECDH-P256:src/exports/envelope.js",
+          "value": "256"
+        },
+        {
           "name": "migrate-post-quantum:blast-radius:repo:parcel-api:public-key-encryption:ECDH-P256:src/exports/envelope.js",
           "value": "single_system"
         }
@@ -89,7 +97,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/ecdh-ecdhe-with-x25519-or-p-256-x25519-p-256-key-exchange",
+      "bom-ref": "crypto/algorithm/ecdh-ecdhe-with-x25519-or-p-256-x25519-p-256-256-key-exchange-23c1835bdfd5c6e785b0507e",
       "name": "ECDHE with X25519 or P-256",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -138,6 +146,10 @@
           "value": "code"
         },
         {
+          "name": "migrate-post-quantum:key-bits:system:edge:key-exchange:tls:deploy/nginx.conf",
+          "value": "256"
+        },
+        {
           "name": "migrate-post-quantum:blast-radius:system:edge:key-exchange:tls:deploy/nginx.conf",
           "value": "single_system"
         },
@@ -149,7 +161,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/eddsa-ed25519-signature",
+      "bom-ref": "crypto/algorithm/eddsa-ed25519-256-signature-42e4c262338315ee92d5e279",
       "name": "Ed25519",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -193,6 +205,10 @@
           "value": "code"
         },
         {
+          "name": "migrate-post-quantum:key-bits:system:access:signature:ssh-host-key:deploy/sshd_config",
+          "value": "256"
+        },
+        {
           "name": "migrate-post-quantum:blast-radius:system:access:signature:ssh-host-key:deploy/sshd_config",
           "value": "multiple_systems"
         },
@@ -204,7 +220,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/rsa-rsassa-pkcs1-v1-5-with-sha-256-jws-rs256-key-size-not-in-source-signature",
+      "bom-ref": "crypto/algorithm/rsa-rsassa-pkcs1-v1-5-with-sha-256-jws-rs256-key-size-not-in-source-signature-aeb6e89b8c9c8314ab9caa1b",
       "name": "RSASSA-PKCS1-v1_5 with SHA-256 (JWS RS256)",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -265,7 +281,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/x25519-curve25519-sha256-key-exchange",
+      "bom-ref": "crypto/algorithm/x25519-curve25519-sha256-256-key-exchange-05453bc6d9b9f19a899a3cf1",
       "name": "curve25519-sha256",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -306,6 +322,10 @@
         {
           "name": "migrate-post-quantum:evidence-level:system:access:key-exchange:ssh:deploy/sshd_config",
           "value": "code"
+        },
+        {
+          "name": "migrate-post-quantum:key-bits:system:access:key-exchange:ssh:deploy/sshd_config",
+          "value": "256"
         },
         {
           "name": "migrate-post-quantum:blast-radius:system:access:key-exchange:ssh:deploy/sshd_config",

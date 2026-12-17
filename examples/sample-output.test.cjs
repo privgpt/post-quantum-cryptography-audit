@@ -98,7 +98,7 @@ test('the memo and the chat summary carry no raw research and no dashes', () => 
 test('the sample run metadata records the start, live observation and the remediation decision', () => {
   const meta = read('run-metadata.json');
   assert.ok(['interview', 'strategy_file'].includes(meta.start));
-  if (meta.start === 'interview' || meta.start === 'strategy_file') assert.equal(typeof meta.strategy, 'string');
+  if (meta.start === 'interview' || meta.start === 'strategy_file') assert.ok(fs.existsSync(path.join(output, meta.strategy)));
   assert.equal(typeof meta.live_observation.enabled, 'boolean');
   if (meta.live_observation.enabled) {
     assert.ok(meta.live_observation.access.length > 0, 'live observation is on but no access is recorded');
@@ -140,4 +140,67 @@ test('the report details every high record and at most ten records', () => {
   const high = findings.filter((record) => record.verdict === 'confirmed' && record.severity.level === 'high');
   assert.ok(high.length > 0);
   for (const record of high) assert.ok(sections.some((section) => section.startsWith(record.title)), `no detail section for "${record.title}"`);
+});
+
+test('replays the sample audit through the installed CLI and compares full output', (t) => {
+  const { spawnSync } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'pqm-replay-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const cli = (...args) => {
+    const run = spawnSync(process.execPath, [path.join(skill, 'pqm.cjs'), ...args], { cwd: dir, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout;
+  };
+  const load = (name) => JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
+  const save = (name, value) => fs.writeFileSync(path.join(dir, name), JSON.stringify(value));
+  for (const name of ['run-metadata.json', 'run-config.json', 'strategy.md']) fs.copyFileSync(path.join(output, name), path.join(dir, name));
+  const starting = structuredClone(ledger);
+  for (const unit of starting.filter((u) => u.agent_id)) {
+    Object.assign(unit, { status: 'in_progress', checks: [], reviewed: [], result_fingerprints: [], unresolved: [] });
+  }
+  save('coverage-ledger.json', starting);
+  cli('scan-crypto', target, '--out', 'candidates.json');
+  assert.ok(load('candidates.json').candidates.length);
+  cli('merge-findings', path.join(output, 'units'), '--ledger', 'coverage-ledger.json', '--out', 'findings.json');
+  assert.deepEqual(load('coverage-ledger.json'), ledger);
+  cli('apply-verification', 'findings.json', path.join(output, 'verification'));
+  assert.deepEqual(load('missed.json'), read('missed.json'));
+  assert.deepEqual(load('uncovered.json'), read('uncovered.json'));
+  // Cross-unit links are added by the parent during consolidation.
+  const consolidated = load('findings.json');
+  for (const record of consolidated) {
+    const { related } = findings.find((r) => r.fingerprint === record.fingerprint);
+    if (related) record.related = related;
+  }
+  save('findings.json', consolidated);
+  cli('apply-threat-profile', 'findings.json', '--profile', 'accelerated');
+  cli('validate-findings', 'findings.json');
+  cli('validate-coverage-ledger', 'coverage-ledger.json', '--findings', 'findings.json');
+  cli('validate-run', '.');
+  assert.deepEqual(load('findings.json'), findings);
+  cli('export-cbom', 'findings.json', '--out', 'cbom.json', '--name', 'parcel-api');
+  const bom = load('cbom.json');
+  const expected = read('cbom.json');
+  bom.serialNumber = expected.serialNumber;
+  bom.metadata.timestamp = expected.metadata.timestamp;
+  assert.deepEqual(bom, expected);
+  const delta = JSON.parse(cli('diff-findings', path.join(output, 'findings.json'), 'findings.json'));
+  assert.equal(delta.counts.still_present, 5);
+  assert.equal(delta.counts.regressions, 0);
+});
+
+test('benchmark detects classification errors, missed records and reversed ranking', () => {
+  const { score } = require('../benchmarks/evaluate.cjs');
+  const scope = read('run-config.json').scope;
+  const levels = ['low', 'medium', 'high'];
+  const rank = (r) => levels.indexOf(r.severity?.level || r.provisional_band);
+  const ranking = [...findings].sort((a, b) => rank(b) - rank(a)).map((r) => r.fingerprint);
+  assert.equal(score(findings, scope, ranking).cross_band_order_accuracy, 1);
+  assert.equal(score(findings, scope, ranking.reverse()).cross_band_order_accuracy, 0);
+  assert.equal(score(findings.slice(1), scope).recall, 7 / 8);
+  const changed = structuredClone(findings);
+  changed[0].provisional_band = 'high';
+  assert.equal(score(changed, scope).classification_accuracy, 7 / 8);
+  changed.push({ ...changed[0], fingerprint: 'new' });
+  assert.equal(score(changed, scope).precision, 8 / 9);
 });

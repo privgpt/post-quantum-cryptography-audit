@@ -1,0 +1,10 @@
+[
+  ["repository", "src/exports/envelope.js", 8, "ECDH", "public_key_encryption", "confirmed", "high"],
+  ["system", "deploy/nginx.conf", 8, "ECDH", "key_exchange", "confirmed", "high"],
+  ["system", "deploy/sshd_config", 4, "X25519", "key_exchange", "confirmed", "medium"],
+  ["system", "deploy/sshd_config", 3, "EdDSA", "signature", "confirmed", "medium"],
+  ["vendor", "src/mail/client.js", 5, "unknown", "key_exchange", "needs_validation", "medium"],
+  ["system", "deploy/nginx.conf", 5, "unknown", "signature", "needs_validation", "medium"],
+  ["repository", "src/auth/tokens.js", 11, "RSA", "signature", "confirmed", "low"],
+  ["dependency", "package.json", 8, "RSA", "signature", "needs_validation", "low"]
+]
